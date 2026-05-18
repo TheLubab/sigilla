@@ -1,0 +1,13 @@
+[package]
+name = "sigil"
+edition = "2024"
+license = "Apache 2.0"
+authors = ["Achraf Elghinoussi - Lubab LTD (achraf@lubab.dev)"]
+
+[dependencies]
+
+# Read more about the package management system options:
+# https://docs.sui.io/guides/developer/sui-101/move-package-management
+
+[environments]
+local = "089e95a9"
