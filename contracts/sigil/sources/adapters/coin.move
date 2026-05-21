@@ -29,6 +29,7 @@ use sui::table::{Self, Table};
 
 use sigil::agency::{Self, Agency, AgencyOwnerCap};
 use sigil::permit::{Self, Permit, PermitCap};
+use sigil::window::{Self, Window};
 
 // === Errors ===
 
@@ -49,15 +50,6 @@ public struct CoinPolicy has store {
     per_tx_max: u64,
     /// Stacked spending windows. All must be satisfied.
     windows: vector<Window>,
-}
-
-/// One spending window. Resets `max` worth of spend every `reset_ms`.
-/// `reset_ms == 0` means lifetime cap (never resets).
-public struct Window has store, copy, drop {
-    max: u64,
-    spent: u64,
-    reset_ms: u64,
-    window_start_ms: u64,
 }
 
 /// Adapter config stored on the `Permit` as a dynamic field.
@@ -132,8 +124,8 @@ public fun set_policy<T>(
         permit_id: object::id(permit),
         coin_type: key,
         per_tx_max,
-        windows_max: windows.map_ref!(|w| w.max),
-        windows_reset_ms: windows.map_ref!(|w| w.reset_ms),
+        windows_max: windows.map_ref!(|w| window::max(w)),
+        windows_reset_ms: windows.map_ref!(|w| window::reset_ms(w)),
     });
 }
 
@@ -148,6 +140,12 @@ public fun remove_policy<T>(permit: &mut Permit, cap: &AgencyOwnerCap) {
         permit_id: object::id(permit),
         coin_type: key,
     });
+}
+
+/// Re-export of `window::new` so adapter users can build policies without
+/// importing `sigil::window` directly.
+public fun new_window(max: u64, reset_ms: u64): Window {
+    window::new(max, reset_ms)
 }
 
 // === Agent: withdraw ===
@@ -188,9 +186,7 @@ public fun take<T>(
     let mut i = 0;
     while (i < policy.windows.length()) {
         let w = &mut policy.windows[i];
-        roll_window(w, now);
-        assert!(w.spent + amount <= w.max, EOverWindow);
-        w.spent = w.spent + amount;
+        assert!(window::try_charge(w, amount, now), EOverWindow);
         i = i + 1;
     };
 
@@ -205,17 +201,6 @@ public fun take<T>(
     });
 
     coin
-}
-
-// === Window constructor (public so owners can build them) ===
-
-public fun new_window(max: u64, reset_ms: u64): Window {
-    Window {
-        max,
-        spent: 0,
-        reset_ms,
-        window_start_ms: 0,
-    }
 }
 
 // === Read-only views ===
@@ -236,16 +221,4 @@ public fun policy<T>(permit: &Permit): &CoinPolicy {
 
 fun type_key<T>(): TypeName {
     type_name::with_original_ids<T>()
-}
-
-/// Rolls a window forward if its duration has elapsed since `window_start_ms`.
-/// Lifetime windows (`reset_ms == 0`) never roll.
-fun roll_window(w: &mut Window, now: u64) {
-    if (w.reset_ms == 0) return;
-    if (now >= w.window_start_ms + w.reset_ms) {
-        let elapsed = now - w.window_start_ms;
-        let windows_passed = elapsed / w.reset_ms;
-        w.window_start_ms = w.window_start_ms + windows_passed * w.reset_ms;
-        w.spent = 0;
-    };
 }

@@ -104,6 +104,12 @@ public fun new(
     permit
 }
 
+/// Shares a freshly-created `Permit`. Required as the final step of any PTB
+/// that calls `new` (the new permit must be shared before the tx ends).
+public fun share(permit: Permit) {
+    transfer::share_object(permit);
+}
+
 // === Cap lifecycle ===
 
 /// Mints a new `PermitCap` for this permit. Owner-only.

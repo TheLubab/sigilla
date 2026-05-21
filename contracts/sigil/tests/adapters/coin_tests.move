@@ -12,6 +12,7 @@ use sui::event;
 
 use sigil::agency::{Self, Agency, AgencyOwnerCap};
 use sigil::permit::{Self, Permit, PermitCap};
+use sigil::window::Window;
 use sigil::coin_adapter::{
     Self,
     CoinAdapter,
@@ -65,7 +66,7 @@ fun cleanup(
     clock::destroy_for_testing(clock);
 }
 
-fun w(max: u64, reset_ms: u64): coin_adapter::Window {
+fun w(max: u64, reset_ms: u64): Window {
     coin_adapter::new_window(max, reset_ms)
 }
 

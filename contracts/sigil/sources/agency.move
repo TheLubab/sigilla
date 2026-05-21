@@ -103,6 +103,12 @@ entry fun new_and_share(ctx: &mut TxContext) {
     transfer::share_object(agency);
 }
 
+/// Shares a freshly-created `Agency`. Used by PTBs that want to compose
+/// `new()` with other steps (e.g. initial deposits) before sharing.
+public fun share(agency: Agency) {
+    transfer::share_object(agency);
+}
+
 // === Auth ===
 
 public fun agency_id(cap: &AgencyOwnerCap): ID { cap.agency_id }
