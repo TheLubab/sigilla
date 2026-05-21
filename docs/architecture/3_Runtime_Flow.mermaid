@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+
+    participant Trigger as "Trigger Bus"
+    participant Runtime as "Principal Runtime"
+    participant LLM as "LLM Provider"
+    participant Custody as "Hot Wallet Custody"
+    participant Sui as "Sui Network"
+    participant Backend as "Sigil Backend"
+    actor User
+
+    Note over Trigger,Backend: Note: Loop - every trigger fire repeats this whole flow.
+
+    Trigger->>Runtime: Fire(principalId, context)
+    Runtime->>Runtime: load permit state + recent activity
+    Runtime->>LLM: inference(systemPrompt, tools)
+    LLM-->>Runtime: tool calls
+
+    rect rgb(30, 30, 30)
+        Runtime->>Runtime: build PTB from tool calls
+        Runtime->>Custody: sign(ptb)
+        Custody-->>Runtime: signed bytes
+        Runtime->>Sui: executeTransactionBlock(signed)
+    end
+
+    alt Permit allows action
+        Sui->>Sui: Permit::assert_active() + adapter checks
+        Sui-->>Runtime: success { objectChanges, events }
+        Sui->>Backend: events (via indexer)
+        Backend->>User: activity feed update
+
+    else Permit rejects (cap exceeded / invalid pair / etc.)
+        Sui-->>Runtime: error
+        Runtime->>Backend: log rejected attempt
+        Backend->>User: activity feed shows rejection
+    end
+
+    Note over Runtime,Backend: Note: MCP Server principal loop - external MCP client triggers execution instead of LLM inference.
+    Note over Runtime,Backend: Note: Strategy Agent loop - deterministic policy logic replaces LLM step.

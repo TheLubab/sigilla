@@ -1,0 +1,64 @@
+classDiagram
+note "Stereotypes: shared = on-chain shared object; owned = transferable cap held by an account; dynamic field = nested under its parent; external = imported from another package (Deepbook v3)."
+
+class Agency {
+  <<shared>>
+  +ID id
+  +Balance~T~ balances per coin type
+}
+
+class AgencyOwnerCap {
+  <<owned>>
+  +ID agencyId
+}
+
+class Permit {
+  <<shared>>
+  +ID id
+  +ID agencyId
+  +u64 expiresAtMs
+  +VecSet~ID~ revoked
+}
+
+class PermitCap {
+  <<owned>>
+  +ID id
+  +ID permitId
+}
+
+class CoinAdapter {
+  <<dynamic field>>
+  +witness CoinAdapter
+  +VecMap~CoinType, CoinPolicy~ rules
+}
+
+class DeepbookSwapAdapter {
+  <<dynamic field>>
+  +witness DeepbookSwapAdapter
+  +VecMap~PoolID, SwapPolicy~ pools
+  +VecMap~CoinType, Budget~ coinBudgets
+  +u64 maxDeepFeePerTx
+}
+
+class DeepbookOrdersAdapter {
+  <<dynamic field>>
+  +witness DeepbookOrdersAdapter
+  +ID balanceManagerId
+  +TradeCap tradeCap
+  +VecMap~PoolID, OrderRule~ rules
+  +u64 maxOpenOrders
+}
+
+class BalanceManager {
+  <<external>>
+  +ID id
+}
+
+AgencyOwnerCap "1" -- "1" Agency : controls
+Permit "1..*" --> "1" Agency : attached to
+PermitCap "0..*" --> "1" Permit : acts under
+Permit "1" --> "0..*" PermitCap : revokes by ID
+Permit "1" *-- "0..1" CoinAdapter : df slot
+Permit "1" *-- "0..1" DeepbookSwapAdapter : df slot
+Permit "1" *-- "0..1" DeepbookOrdersAdapter : df slot
+DeepbookOrdersAdapter "1" --> "1" BalanceManager : holds TradeCap
