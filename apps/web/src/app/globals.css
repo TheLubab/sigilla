@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@theme {
+	--color-bg: #f4f6f4;
+	--color-panel: #e9eee9;
+	--color-line: #d7ded7;
+	--color-muted: #828e82;
+	--color-ink: #1a241a;
+	--color-ink-soft: #435043;
+	--color-accent: #2d6a4f;
+	--color-accent-dim: #1b4332;
+	--color-accent-bg: #2d6a4f14;
+	--color-danger: #b23b3b;
+	--color-ok: #40916c;
+	--color-canvas: #fafdfa;
+	--color-canvas-dot: #c2cdc2;
+	--color-node-bg: #ffffff;
+	--color-node-rim: #d1dad1;
+	--color-node-ink: #1a241a;
+	--color-node-muted: #828e82;
+	--color-edge: #b5c2b5;
+
+	--font-sans: "Geist", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+
+
+	--text-xxs: 0.625rem;
+}
+
+@utility aspect-golden {
+	aspect-ratio: 1.618 / 1;
+}
+
+html,
+body {
+	height: 100%;
+	background-color: var(--color-bg);
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+.react-flow {
+	background-color: var(--color-canvas);
+	background-size: 20px 20px;
+}
+
+.react-flow__node {
+	font-size: 12px;
+	font-family: var(--font-sans);
+}
+
+.react-flow__handle {
+	background: var(--color-accent);
+	border-color: var(--color-canvas);
+}
+
+.flow-edge {
+	stroke: var(--color-edge);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 3;
+}
+
+.flow-edge--selected {
+	stroke: var(--color-accent);
+	stroke-width: 2;
+}
+
+.react-flow__controls {
+	background: var(--color-panel);
+	border: 1px solid var(--color-line);
+	border-radius: 8px;
+	overflow: hidden;
+	box-shadow: 0 4px 16px rgba(30, 26, 22, 0.1);
+}
+
+.react-flow__controls-button {
+	background: var(--color-panel);
+	border-bottom: 1px solid var(--color-line);
+	color: var(--color-muted);
+	transition: background 0.15s, color 0.15s;
+}
+
+.react-flow__controls-button:hover {
+	background: var(--color-line);
+	color: var(--color-accent);
+}
+
+.react-flow__controls-button svg {
+	fill: currentColor;
+}
+
+.react-flow__minimap {
+	background: var(--color-panel);
+	border: 1px solid var(--color-line);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.react-flow__selection {
+	background: var(--color-accent-bg);
+	border: 1px solid var(--color-accent);
+}
