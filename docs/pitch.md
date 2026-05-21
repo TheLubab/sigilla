@@ -1,0 +1,2 @@
+> AI agents are stuck at the approve wall. Today's tools either ask you to sign every action, or hand the agent your keys. Sigil moves the rules into the wallet itself: 
+> you compose agents visually, set their on-chain policy, and even if an agent gets compromised, your principal is bounded. Click revoke and it stops mid-trade.
