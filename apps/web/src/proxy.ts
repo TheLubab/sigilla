@@ -13,6 +13,11 @@ export async function proxy(req: NextRequest) {
 			return NextResponse.redirect(new URL("/app/auth", req.url));
 		}
 	}
+	if (isAuthRoute) {
+		if (isAuthenticated) {
+			return NextResponse.redirect(new URL("/app", req.url));
+		}
+	}
 
 	return NextResponse.next();
 }
