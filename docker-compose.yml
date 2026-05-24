@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: sigil
+    ports: ["5432:5432"]
+    volumes: [sigil-pgdata:/var/lib/postgres/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev -d sigil"]
+      interval: 5s
+      retries: 5
+
+volumes:
+  sigil-pgdata:
