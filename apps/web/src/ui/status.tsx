@@ -8,27 +8,27 @@ const variants: Record<Variant, { dot: string; badge: string; ring: string }> = 
 	success: {
 		dot: "bg-emerald-500",
 		ring: "border-emerald-500",
-		badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+		badge: "bg-emerald-500/10 text-emerald-700",
 	},
 	warning: {
 		dot: "bg-amber-500",
 		ring: "border-amber-500",
-		badge: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+		badge: "bg-amber-500/10 text-amber-700",
 	},
 	danger: {
 		dot: "bg-red-500",
 		ring: "border-red-500",
-		badge: "bg-red-500/10 text-red-700 dark:text-red-300",
+		badge: "bg-red-500/10 text-red-700",
 	},
 	info: {
 		dot: "bg-blue-500",
 		ring: "border-blue-500",
-		badge: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+		badge: "bg-blue-500/10 text-blue-700",
 	},
 	neutral: {
 		dot: "bg-zinc-400",
 		ring: "border-zinc-400",
-		badge: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400",
+		badge: "bg-zinc-500/10 text-zinc-600",
 	},
 };
 
@@ -71,7 +71,7 @@ export function StatusBadge({ variant = "neutral", state = "static", className, 
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium leading-tight",
+				"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
 				variants[variant].badge,
 				className,
 			)}

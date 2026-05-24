@@ -9,7 +9,7 @@ const AuthButton = dynamic(
 
 export function AppNavbar() {
 	return (
-		<header className="flex items-center justify-between text-ink border-b border-line px-4 py-2">
+		<header className="z-10 bg-white flex items-center justify-between text-ink border-b border-line px-4 py-2">
 			<div className="flex items-center gap-2">
 				<div className="aspect-square w-9 h-9 rounded-xl flex justify-center items-center border border-ink bg-ink">
 					<HugeiconsIcon icon={DropletFreeIcons} className="fill-bg" />
