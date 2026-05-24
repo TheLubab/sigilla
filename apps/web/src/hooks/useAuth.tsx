@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useDAppKit } from "@mysten/dapp-kit-react";
+import { useDAppKit, } from "@mysten/dapp-kit-react";
 
 export type AuthUser = {
 	id: string;
@@ -57,11 +57,15 @@ export function useSignIn() {
 	});
 }
 
-/** Clears the backend session. Also disconnect the wallet separately if desired. */
+/** Clears the backend session. Also disconnect the wallet. */
 export function useSignOut() {
+	const dAppKit = useDAppKit();
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: () => fetch("/api/auth/logout", { method: "POST" }),
+		mutationFn: () => {
+			dAppKit.disconnectWallet();
+			return fetch("/api/auth/logout", { method: "POST" })
+		},
 		onSuccess: () => qc.setQueryData(authKey, null),
 	});
 }

@@ -3,14 +3,13 @@
 import { useState, useSyncExternalStore } from "react";
 import { ConnectModal } from "@mysten/dapp-kit-react/ui";
 import { useDAppKit } from "@mysten/dapp-kit-react";
-import { useAuth, useSignIn } from "@/hooks/useAuth";
-
-
+import { useAuth, useSignIn, useSignOut } from "@/hooks/useAuth";
 
 export function AuthButton() {
 	const dAppKit = useDAppKit();
 	const { data: user } = useAuth();
 	const signIn = useSignIn();
+	const { mutate: signOut } = useSignOut();
 	const [modalOpen, setModalOpen] = useState(false);
 
 	const connection = useSyncExternalStore(
@@ -19,7 +18,12 @@ export function AuthButton() {
 		() => dAppKit.stores.$connection.get(),
 	);
 
-	if (user) return <span>Signed in: {user.displayName ?? user.suiAddress}</span>;
+	if (user) return <span>
+		Signed in: {user.displayName ?? user.suiAddress}
+		<button className="ms-2" onClick={() => {
+			signOut();
+		}}>Signout</button>
+	</span>;
 
 	if (!connection.isConnected) {
 		return (
