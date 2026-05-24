@@ -2,11 +2,10 @@
 
 import { useCallback } from "react";
 import {
-  useCurrentAccount,
-  useSignTransaction,
-  useSuiClient,
-} from "@mysten/dapp-kit";
-import type { SuiTransactionBlockResponse } from "@mysten/sui/client";
+	useCurrentAccount,
+	useCurrentClient,
+	useDAppKit
+} from "@mysten/dapp-kit-react";
 import type { Transaction } from "@mysten/sui/transactions";
 
 /**
@@ -15,24 +14,25 @@ import type { Transaction } from "@mysten/sui/transactions";
  * pull created-object IDs.
  */
 export function useExecutePtb() {
-  const client = useSuiClient();
-  const account = useCurrentAccount();
-  const { mutateAsync: signTransaction } = useSignTransaction();
+	const dAppKit = useDAppKit();
+	const client = useCurrentClient();
+	const account = useCurrentAccount();
 
-  return useCallback(
-    async (tx: Transaction): Promise<SuiTransactionBlockResponse> => {
-      if (!account) throw new Error("no wallet connected");
-      tx.setSender(account.address);
-      const { bytes, signature } = await signTransaction({ transaction: tx });
-      return client.executeTransactionBlock({
-        transactionBlock: bytes,
-        signature,
-        options: {
-          showEffects: true,
-          showObjectChanges: true,
-        },
-      });
-    },
-    [client, account, signTransaction],
-  );
+	return useCallback(
+		async (tx: Transaction) => {
+			if (!account) throw new Error("no wallet connected");
+			tx.setSender(account.address);
+			const bytes = await tx.build({ client });
+			const { signature } = await dAppKit.signTransaction({ transaction: tx });
+			return client.executeTransaction({
+				transaction: bytes,
+				signatures: [signature],
+				include: {
+					effects: true,
+					objectTypes: true,
+				},
+			});
+		},
+		[client, account],
+	);
 }

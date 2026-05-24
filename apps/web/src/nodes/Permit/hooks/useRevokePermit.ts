@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useCurrentAccount } from "@mysten/dapp-kit";
+import { useCurrentAccount } from "@mysten/dapp-kit-react";
 import { Transaction } from "@mysten/sui/transactions";
 
 import { sdk } from "@/lib/sdk";
