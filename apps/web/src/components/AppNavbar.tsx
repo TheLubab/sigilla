@@ -1,8 +1,8 @@
-import { WalletButton } from "@/components/WalletButton";
 import { DropletFreeIcons } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { AuthButton } from "./AuthButton";
 
-export function Navbar() {
+export function AppNavbar() {
 	return (
 		<header className="flex items-center justify-between text-ink border-b border-line px-4 py-2">
 			<div className="flex items-center gap-2">
@@ -13,7 +13,7 @@ export function Navbar() {
 				<div className="text-xs text-ink bg-panel px-2 py-1 rounded-sm">testnet</div>
 			</div>
 			<div className="flex items-center gap-2">
-				<WalletButton />
+				<AuthButton />
 			</div>
 		</header>
 	);

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Providers } from "./providers";
 import "./globals.css";
 
 const geist = Geist({
@@ -19,11 +18,12 @@ export const metadata: Metadata = {
 	description: "Orchestration for on-chain AI agents on Sui.",
 };
 
+
 export default function RootLayout({ children }: { children: ReactNode }) {
 	return (
 		<html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
 			<body>
-				<Providers>{children}</Providers>
+				{children}
 			</body>
 		</html>
 	);
