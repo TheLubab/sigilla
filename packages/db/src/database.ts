@@ -1,11 +1,9 @@
-import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from "./schema";
+import { relations } from "./relations";
 
-const getEnvVariable = (name: string) => {
-	const value = process.env[name];
-	if (value == null) throw new Error(`environment variable ${name} not found`);
-	return value;
-};
-
-export const db = drizzle(getEnvVariable("DATABASE_URL"), { schema });
+export function createDb(url: string) {
+	return drizzle(url, { schema, relations });
+}
+export type Db = ReturnType<typeof createDb>;
+export { schema, relations };
