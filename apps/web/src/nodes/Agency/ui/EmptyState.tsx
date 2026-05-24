@@ -5,11 +5,11 @@ import { Cancel01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { type NodeProps } from "@xyflow/react";
 import { networkConfig } from "@/config";
 
-import { useCanvas } from "@/canvas/store";
 import { cn } from "@/lib/utils";
 import { DraftAgencyInitialDeposit } from "../types";
 import type { AgencyNodeType } from "./Node";
 import type { CoinKey } from "@/lib/hooks/useWalletCoins";
+import { useCanvas } from "@/canvas/useCanvas";
 
 const ALL_COINS = Object.keys(networkConfig.coinTypes) as CoinKey[];
 

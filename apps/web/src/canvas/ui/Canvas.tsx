@@ -15,24 +15,40 @@ import {
 	BackgroundVariant,
 } from "@xyflow/react";
 
-import { useCanvas } from "../store";
 import { nodeTypes, type AppNode } from "../registry";
 import { FlowEdge } from "./FlowEdge";
+import { useCanvas } from "../useCanvas";
+import { usePersistCanvas } from "../use-persist-canvas";
 
 const edgeTypes = { flow: FlowEdge };
 
-export function Canvas() {
-	const { nodes, edges, setNodes, setEdges, select } = useCanvas();
+export function Canvas(
+	{
+		canvasId,
+		isNew,
+	}: {
+		canvasId: string | null;
+		isNew: boolean;
+	}
+) {
+	const nodes = useCanvas((s) => s.nodes);
+	const edges = useCanvas((s) => s.edges);
+	const setNodes = useCanvas((s) => s.setNodes);
+	const setEdges = useCanvas((s) => s.setEdges);
+	const select = useCanvas((s) => s.select);
+
+
+	usePersistCanvas({ canvasId, isNew, nodes, edges });
 
 	const onNodesChange = useCallback(
 		(changes: NodeChange<AppNode>[]) =>
-			setNodes(applyNodeChanges(changes, useCanvas.getState().nodes) as AppNode[]),
-		[setNodes],
+			setNodes(applyNodeChanges(changes, nodes) as AppNode[]),
+		[nodes, setNodes],
 	);
 
 	const onEdgesChange = useCallback(
-		(changes: EdgeChange[]) => setEdges(applyEdgeChanges(changes, useCanvas.getState().edges)),
-		[setEdges],
+		(changes: EdgeChange[]) => setEdges(applyEdgeChanges(changes, edges)),
+		[edges, setEdges],
 	);
 
 	const onConnect = useCallback(
@@ -41,7 +57,7 @@ export function Canvas() {
 	);
 
 	const onNodeClick = useCallback(
-		(_event: React.MouseEvent, node: Node) => select(node.id),
+		(_e: React.MouseEvent, node: Node) => select(node.id),
 		[select],
 	);
 

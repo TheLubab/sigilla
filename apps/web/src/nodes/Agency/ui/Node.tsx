@@ -4,7 +4,7 @@ import { memo, useCallback } from "react";
 import { Node, Position, type NodeProps } from "@xyflow/react";
 
 import { ActionHandle } from "@/canvas/ui/shared/ActionHandle";
-import { useCanvas } from "@/canvas/store";
+import { useCanvas } from "@/canvas/useCanvas";
 import { nodeRegistry } from "@/canvas/registry";
 import type { AppNode } from "@/canvas/registry";
 import bg from "@/assets/images/bg2.jpg";

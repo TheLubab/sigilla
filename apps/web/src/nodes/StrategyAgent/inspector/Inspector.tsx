@@ -4,7 +4,7 @@ import type { Node } from "@xyflow/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
-import { useCanvas } from "@/canvas/store";
+import { useCanvas } from "@/canvas/useCanvas";
 import { InspectorSection } from "@/canvas/ui/inspector/primitives";
 
 import {

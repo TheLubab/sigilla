@@ -6,7 +6,7 @@ import { Transaction } from "@mysten/sui/transactions";
 
 import { sdk } from "@/lib/sdk";
 import { useExecutePtb } from "@/lib/hooks/useExecutePtb";
-import { useCanvas } from "@/canvas/store";
+import { useCanvas } from "@/canvas/useCanvas";
 
 interface Args {
 	nodeId: string;

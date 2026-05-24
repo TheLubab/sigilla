@@ -1,9 +1,9 @@
 "use client";
 
-import { useCanvas } from "@/canvas/store";
 import { nodeRegistry } from "@/canvas/registry";
 import type { NodeKind } from "@/canvas/types";
 import { cn } from "@/lib/utils";
+import { useCanvas } from "../useCanvas";
 
 const STATUS_COLORS: Record<string, string> = {
 	deployed: "bg-ok",

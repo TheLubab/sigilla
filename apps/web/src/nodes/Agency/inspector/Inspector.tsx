@@ -4,7 +4,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
 import { networkConfig } from "@/config";
-import { useCanvas } from "@/canvas/store";
 import type { CoinKey } from "@/lib/hooks/useWalletCoins";
 import { cn } from "@/lib/utils";
 import {
@@ -18,6 +17,7 @@ import {
 import type { DraftAgencyInitialDeposit } from "../types";
 import type { AgencyNodeData } from "..";
 import type { Node } from "@xyflow/react";
+import { useCanvas } from "@/canvas/useCanvas";
 
 const ALL_COINS = Object.keys(networkConfig.coinTypes) as CoinKey[];
 

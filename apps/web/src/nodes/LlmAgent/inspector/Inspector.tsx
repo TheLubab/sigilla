@@ -1,7 +1,7 @@
 "use client";
 
 import type { Node } from "@xyflow/react";
-import { useCanvas } from "@/canvas/store";
+import { useCanvas } from "@/canvas/useCanvas";
 import {
 	CopyFieldRow,
 	InspectorSection,

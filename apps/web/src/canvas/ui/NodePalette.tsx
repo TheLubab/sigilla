@@ -1,10 +1,10 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCanvas } from "@/canvas/store";
 import { nodeRegistry } from "@/canvas/registry";
 import type { NodeKind } from "@/canvas/types";
 import { cn } from "@/lib/utils";
+import { useCanvas } from "../useCanvas";
 
 interface Group {
 	label: string;
@@ -22,7 +22,7 @@ export function NodePalette() {
 
 	return (
 		<aside className="flex w-64 flex-col gap-4 overflow-auto border-r border-line bg-panel p-3">
-			<div className="text-[10px] font-bold uppercase tracking-widest text-muted">
+			<div className="text-xxs font-bold uppercase tracking-widest text-muted">
 				Nodes
 			</div>
 

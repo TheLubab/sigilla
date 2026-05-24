@@ -6,7 +6,7 @@ import { PlusSignIcon } from "@hugeicons/core-free-icons";
 
 export function CreateAgencyButton({ variant }: { variant?: "empty" }) {
 	const router = useRouter();
-	const handleCreate = () => router.push(`/app/agency/agency-${Date.now()}`);
+	const handleCreate = () => router.push("/app/agency/create");
 
 	if (variant === "empty") {
 		return (

@@ -1,11 +1,11 @@
 "use client";
 
-import { create } from "zustand";
+import { create, createStore } from "zustand";
 import type { Edge } from "@xyflow/react";
 import { type NodeKind } from "./types";
 import { nodeRegistry, type AppNode } from "./registry";
 
-interface CanvasState {
+export interface CanvasState {
 	nodes: AppNode[];
 	edges: Edge[];
 	selectedId: string | null;
@@ -18,8 +18,6 @@ interface CanvasState {
 		patch: Partial<Extract<AppNode, { type: T }>["data"]>
 	) => void;
 }
-
-let nextId = 1;
 
 const initialNodes: AppNode[] = [
 	{
@@ -114,46 +112,40 @@ const initialEdges: Edge[] = [
 	},
 ];
 
-export const useCanvas = create<CanvasState>((set) => ({
-	nodes: initialNodes,
-	edges: initialEdges,
-	selectedId: null,
-
-	addNode: (kind) => {
-		const module = nodeRegistry[kind];
-		if (!module) return;
-
-		if (kind === "agency") return;
-
-		set((state) => {
-			const nextY = state.nodes.length > 0
-				? Math.max(...state.nodes.map((node) => node.position.y)) + 150
-				: 0;
-
-			const newNode: AppNode = {
-				id: `${kind}-${nextId++}`,
-				type: kind,
-				position: { x: 0, y: nextY },
-				data: module.defaultData(),
-			};
-
-			return { nodes: [...state.nodes, newNode] };
-		});
-	},
-
-	setNodes: (nodes) => set({ nodes }),
-	setEdges: (edges) => set({ edges }),
-	select: (id) => set({ selectedId: id }),
-
-	patchNodeData: (id, patch) =>
-		set((state) => ({
-			nodes: state.nodes.map((node) =>
-				node.id === id
-					? ({
-						...node,
-						data: { ...node.data, ...patch },
-					} as AppNode)
-					: node
-			),
-		})),
-}));
+export type CanvasInit = {
+	nodes: AppNode[];
+	edges: Edge[];
+}
+export function createCanvasStore(init: CanvasInit) {
+	let nextId = 1;
+	return createStore<CanvasState>((set) => ({
+		nodes: init.nodes,
+		edges: init.edges,
+		selectedId: null,
+		addNode: (kind) => {
+			const module = nodeRegistry[kind];
+			if (!module || kind === "agency") return;
+			set((state) => {
+				const nextY = state.nodes.length
+					? Math.max(...state.nodes.map((n) => n.position.y)) + 150
+					: 0;
+				const newNode: AppNode = {
+					id: `${kind}-${nextId++}`,
+					type: kind,
+					position: { x: 0, y: nextY },
+					data: module.defaultData(),
+				};
+				return { nodes: [...state.nodes, newNode] };
+			});
+		},
+		setNodes: (nodes) => set({ nodes }),
+		setEdges: (edges) => set({ edges }),
+		select: (id) => set({ selectedId: id }),
+		patchNodeData: (id, patch) =>
+			set((state) => ({
+				nodes: state.nodes.map((n) =>
+					n.id === id ? ({ ...n, data: { ...n.data, ...patch } } as AppNode) : n,
+				),
+			})),
+	}));
+}
