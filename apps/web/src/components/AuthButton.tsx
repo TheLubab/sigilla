@@ -5,6 +5,8 @@ import { ConnectModal } from "@mysten/dapp-kit-react/ui";
 import { useDAppKit } from "@mysten/dapp-kit-react";
 import { useAuth, useSignIn } from "@/hooks/useAuth";
 
+
+
 export function AuthButton() {
 	const dAppKit = useDAppKit();
 	const { data: user } = useAuth();

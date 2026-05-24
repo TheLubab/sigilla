@@ -1,6 +1,11 @@
 import { DropletFreeIcons } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AuthButton } from "./AuthButton";
+import dynamic from "next/dynamic";
+
+const AuthButton = dynamic(
+	() => import('./AuthButton').then((mod) => mod.AuthButton),
+	{ ssr: false, loading: () => <button disabled>Loading...</button> },
+);
 
 export function AppNavbar() {
 	return (

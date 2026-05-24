@@ -2,15 +2,18 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDAppKit } from "@mysten/dapp-kit-react";
-import { AUTH_MESSAGE } from "@/config";
 
-type User = { id: string; suiAddress: string; displayName: string | null };
+export type AuthUser = {
+	id: string;
+	suiAddress: string;
+	displayName: string | null;
+};
 
 const authKey = ["auth", "me"] as const;
 
-/** Current backend session. user === null when signed out. */
+/** Current backend session. data === null when signed out. */
 export function useAuth() {
-	return useQuery<User | null>({
+	return useQuery<AuthUser | null>({
 		queryKey: authKey,
 		queryFn: async () => {
 			const res = await fetch("/api/auth/me");
@@ -20,7 +23,7 @@ export function useAuth() {
 	});
 }
 
-/** Runs nonce -> sign -> verify, then refreshes the auth query. */
+/** Runs nonce -> sign -> verify, then primes the auth cache. */
 export function useSignIn() {
 	const dAppKit = useDAppKit();
 	const qc = useQueryClient();
@@ -31,27 +34,30 @@ export function useSignIn() {
 			if (!conn.isConnected) throw new Error("Wallet not connected");
 			const suiAddress = conn.account.address;
 
-			const { nonce } = await fetch("/api/auth/nonce", {
+			// 1. get the challenge string
+			const { message } = await fetch("/api/auth/nonce", {
 				method: "POST",
 				body: JSON.stringify({ suiAddress }),
 			}).then((r) => r.json());
 
-			const message = new TextEncoder().encode(
-				AUTH_MESSAGE(suiAddress, nonce),
-			);
-			const { signature } = await dAppKit.signPersonalMessage({ message });
+			// 2. sign
+			const { signature } = await dAppKit.signPersonalMessage({
+				message: new TextEncoder().encode(message),
+			});
 
+			// 3. verify
 			const res = await fetch("/api/auth/verify", {
 				method: "POST",
 				body: JSON.stringify({ suiAddress, signature }),
 			});
 			if (!res.ok) throw new Error("Verification failed");
-			return (await res.json()).user as User;
+			return (await res.json()).user as AuthUser;
 		},
 		onSuccess: (user) => qc.setQueryData(authKey, user),
 	});
 }
 
+/** Clears the backend session. Also disconnect the wallet separately if desired. */
 export function useSignOut() {
 	const qc = useQueryClient();
 	return useMutation({
