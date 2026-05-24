@@ -9,7 +9,11 @@ export const relations = defineRelations(schema, (r) => ({
 		user: r.one.users({
 			from: r.agencyCanvases.userId,
 			to: r.users.id,
-		})
+		}),
+		agency: r.one.agencies({
+			from: r.agencyCanvases.agencyId,
+			to: r.agencies.suiId,
+		}),
 	}
 }));
 
