@@ -20,11 +20,12 @@ export async function saveCanvas(
 export async function createAgency(graph: {
 	nodes: AppNode[];
 	edges: Edge[];
+	name?: string;
 }) {
 	const user = await requireSession();
 	const [row] = await db
 		.insert(agencyCanvases)
-		.values({ userId: user.id, name: "Untitled Canvas", graph })
+		.values({ userId: user.id, name: graph.name || "Untitled Agency", graph })
 		.returning();
 	return row!.id;
 }

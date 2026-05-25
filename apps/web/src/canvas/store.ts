@@ -1,6 +1,6 @@
 "use client";
 
-import { create, createStore } from "zustand";
+import { createStore } from "zustand";
 import type { Edge } from "@xyflow/react";
 import { type NodeKind } from "./types";
 import { nodeRegistry, type AppNode } from "./registry";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
 	ReactFlow,
 	Background,
@@ -19,8 +19,11 @@ import { nodeTypes, type AppNode } from "../registry";
 import { FlowEdge } from "./FlowEdge";
 import { useCanvas } from "../useCanvas";
 import { usePersistCanvas } from "../use-persist-canvas";
+import { createAgency } from "../actions";
+import { useRouter } from "next/navigation";
 
 const edgeTypes = { flow: FlowEdge };
+
 
 export function Canvas(
 	{
@@ -37,8 +40,34 @@ export function Canvas(
 	const setEdges = useCanvas((s) => s.setEdges);
 	const select = useCanvas((s) => s.select);
 
+	const prevCounts = useRef({ nodes: nodes.length, edges: edges.length });
+	const creatingRef = useRef(false);
+	const router = useRouter();
 
-	usePersistCanvas({ canvasId, isNew, nodes, edges });
+
+	// TODO: replace with websocket or save only idle or something better than this, currently it saves every 3s if changes
+	usePersistCanvas({ canvasId, nodes, edges });
+
+
+	// Create new on-db agency if nodes or edges changes
+	useEffect(() => {
+		const changed =
+			nodes.length !== prevCounts.current.nodes ||
+			edges.length !== prevCounts.current.edges;
+		prevCounts.current = { nodes: nodes.length, edges: edges.length };
+
+		if (!changed) return;
+
+		if (isNew && !canvasId && !creatingRef.current) {
+			creatingRef.current = true;
+			alert("CREATE NEW")
+			const name = nodes.find(({ type }) => type === "agency")?.data.label;
+			createAgency({ nodes, edges, name }).then((newId) => {
+				router.replace(`/app/agency/${newId}`);
+			});
+		}
+	}, [nodes.length, edges.length, isNew, canvasId, router]);
+
 
 	const onNodesChange = useCallback(
 		(changes: NodeChange<AppNode>[]) =>

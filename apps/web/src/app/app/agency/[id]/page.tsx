@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { CanvasProvider } from "@/canvas/useCanvas";
 import { getCanvas, type CanvasRow } from "./data";
+import { nodeRegistry } from "@/canvas/registry";
 
 export default async function Page({ params }: {
 	params: Promise<{ id: string }>;
@@ -23,10 +24,23 @@ export default async function Page({ params }: {
 		if (!canvas) notFound();
 	}
 
+	const defaultNodes = [
+		{
+			id: "agency",
+			type: "agency",
+			position: { x: 0, y: 0 },
+			data: {
+				...nodeRegistry["agency"].defaultData(),
+				label: "My Agency",
+				state: "new",
+			},
+		},
+	]
+
 	return (
 		<CanvasProvider
 			init={{
-				nodes: canvas?.graph.nodes ?? [],
+				nodes: canvas?.graph.nodes ?? defaultNodes,
 				edges: canvas?.graph.edges ?? [],
 			}}
 		>

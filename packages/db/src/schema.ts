@@ -19,7 +19,11 @@ export const agencyCanvases = pgTable("agency_canvases", {
 		.references(() => users.id, { onDelete: "cascade" })
 		.notNull(),
 	name: varchar("name").notNull(),
-	graph: jsonb("graph").notNull(),
+
+	graph: jsonb("graph").$type<{
+		nodes: any[],
+		edges: any[],
+	}>().notNull(),
 
 	agencyId: varchar("agency_id")
 		.references(() => agencies.suiId, { onDelete: "no action" }).unique(),
