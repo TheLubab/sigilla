@@ -17,10 +17,12 @@ Funds flow Agency → Pool → Agency atomically.
 - `register(permit, owner_cap, max_deep_fee_per_tx, ctx)`
 - `set_pool_policy(permit, owner_cap, pool_id, max_in_per_tx)`
 - `remove_pool_policy(permit, owner_cap, pool_id)`
-- `set_coin_budget<T>(permit, owner_cap, per_tx_max, windows)`
+- `set_coin_budget<T>(permit, owner_cap, per_tx_max, windows_max, windows_reset_ms)`
+  — spending windows are described by two parallel `vector<u64>`s of equal
+  length; entry `i` is the cap and the rolling duration for window `i`
+  (`reset_ms == 0` for a lifetime cap).
 - `remove_coin_budget<T>(permit, owner_cap)`
 - `set_max_deep_fee(permit, owner_cap, amount)`
-- `new_window(max, reset_ms) → Window`
 
 ## Agent functions
 
@@ -52,6 +54,7 @@ into the agency. Nothing is returned.
 | `ENoCoinBudgetToRemove` (6) | Remove called on missing budget |
 | `ENoPoolPolicyToRemove` (7) | Remove called on missing pool |
 | `EZeroAmount` (8) | `amount_in == 0` |
+| `EWindowLensMismatch` (9) | `set_coin_budget` got `windows_max` / `windows_reset_ms` of differing length |
 
 ## Events
 

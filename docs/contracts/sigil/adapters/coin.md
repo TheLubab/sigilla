@@ -11,9 +11,11 @@ for use later in the PTB.
 ## Owner functions
 
 - `register(permit, owner_cap, ctx)` — create empty config.
-- `set_policy<T>(permit, owner_cap, per_tx_max, windows)`
+- `set_policy<T>(permit, owner_cap, per_tx_max, windows_max, windows_reset_ms)`
+  — spending windows are described by two parallel `vector<u64>`s; entry `i`
+  is the cap and the rolling duration for window `i` (`reset_ms == 0` for a
+  lifetime cap). Both vectors must have equal length.
 - `remove_policy<T>(permit, owner_cap)`
-- `new_window(max, reset_ms) → Window` — re-export of `window::new`.
 
 ## Agent function
 
@@ -35,6 +37,7 @@ Aborts if cap is revoked/expired, no policy exists for `T`, amount exceeds
 | `EOverPerTx` (1) | Amount > `per_tx_max` |
 | `EOverWindow` (2) | Window cap would be exceeded |
 | `ENoPolicy` (3) | `remove_policy` with no entry |
+| `EWindowLensMismatch` (4) | `set_policy` got `windows_max` / `windows_reset_ms` of differing length |
 
 ## Events
 
@@ -46,10 +49,8 @@ Aborts if cap is revoked/expired, no policy exists for `T`, amount exceeds
 // Owner: allow 50 USDC per call, 100/day, 500/week.
 coin_adapter::set_policy<USDC>(
     &mut permit, &owner_cap, 50,
-    vector[
-        coin_adapter::new_window(100, 86_400_000),
-        coin_adapter::new_window(500, 604_800_000),
-    ],
+    vector[100, 500],
+    vector[86_400_000, 604_800_000],
 );
 // Agent:
 let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &cap, 50, &clock, ctx);
