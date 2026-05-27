@@ -41,7 +41,7 @@ function PermitNodeImpl({ id, data, selected }: NodeProps<PermitNodeType>) {
 	return (
 		<div
 			className={cn(
-				"aspect-square relative w-48 p-2 bg-white shadow-[0_20px_50px_-15px_rgba(0,0,0,0.15)] rounded-3xl transition-all duration-150",
+				"aspect-square relative w-48 p-2 bg-base-50 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.15)] rounded-3xl transition-all duration-150",
 				selected && "ring-2 ring-accent ring-offset-2",
 			)}
 		>
@@ -53,7 +53,7 @@ function PermitNodeImpl({ id, data, selected }: NodeProps<PermitNodeType>) {
 				</h3>
 			</div>
 
-			<div className="rounded-2xl h-full w-full flex flex-col z-50 relative bg-white px-3 py-2"
+			<div className="rounded-2xl h-full w-full flex flex-col z-50 relative bg-base-50 px-3 py-2"
 				style={{
 					boxShadow: "0 3px 7px 0 rgb(0 0 0 / 13%), 0 0.6px 1.8px 0 rgb(0 0 0 / 11%)"
 				}}>
@@ -61,14 +61,14 @@ function PermitNodeImpl({ id, data, selected }: NodeProps<PermitNodeType>) {
 				<div className="flex items-center justify-between ">
 					<span className="truncate text-xxs text-node-muted">{data?.label}</span>
 					<StatusDot
-					variant={deployed ? "success" : revoked ? "neutral" : deploying ? "info" : "neutral"}
-					state={deployed ? "pulse" : revoked ? "static" : deploying ? "loading" : "offline"}
-				/>
+						variant={deployed ? "success" : revoked ? "neutral" : deploying ? "info" : "neutral"}
+						state={deployed ? "pulse" : revoked ? "static" : deploying ? "loading" : "offline"}
+					/>
 				</div>
 
 				<div className="flex items-center justify-center my-2">
 					<Shield className="w-16" variant={revoked ? "red" : (deploying || !deployed) ? "gray" : "blue"}>
-						<HugeiconsIcon icon={SquareLock01Icon} className="h-5 w-5 text-white/90" strokeWidth={2} />
+						<HugeiconsIcon icon={SquareLock01Icon} className="h-5 w-5 text-base-50/90" strokeWidth={2} />
 					</Shield>
 				</div>
 

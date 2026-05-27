@@ -26,9 +26,9 @@ const variants: Record<Variant, { dot: string; badge: string; ring: string }> = 
 		badge: "bg-blue-500/10 text-blue-700",
 	},
 	neutral: {
-		dot: "bg-zinc-400",
-		ring: "border-zinc-400",
-		badge: "bg-zinc-500/10 text-zinc-600",
+		dot: "bg-base-400",
+		ring: "border-base-400",
+		badge: "bg-base-500/10 text-base-600",
 	},
 };
 

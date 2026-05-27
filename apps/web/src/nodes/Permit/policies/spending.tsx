@@ -1,6 +1,6 @@
 "use client";
 
-import type { CoinKey } from "./shared";
+import type { CoinKey } from "@/config";
 import {
 	ALL_COINS, WINDOW_PERIODS, DEFAULT_PER_TX, DEFAULT_WINDOW_MAX,
 	selectCls, blockCardCls, RowLabel, RemoveBtn, AddLink, NumInput,

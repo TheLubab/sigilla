@@ -39,7 +39,7 @@ export function DeployedState({ data }: NodeProps<AgencyNodeType>) {
 			</ul>
 
 			<div className="grid grid-cols-2 gap-1.5 mt-auto">
-				<button className="py-1.5 px-2 rounded-xl bg-white/40 hover:bg-white/60 cursor-pointer font-medium transition-all text-center">
+				<button className="py-1.5 px-2 rounded-xl bg-base-50/40 hover:bg-base-50/60 cursor-pointer font-medium transition-all text-center">
 					Deposit
 				</button>
 				<button className="py-1.5 px-2 rounded-xl bg-black/10 hover:bg-black/20 cursor-pointer font-medium transition-all text-center">

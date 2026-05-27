@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { saveCanvas } from "./actions";
 import type { AppNode } from "@/canvas/registry";
 import type { Edge } from "@xyflow/react";
+import { saveCanvas } from "@/server/actions/save-canvas";
 
 export function usePersistCanvas({
 	canvasId,

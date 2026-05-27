@@ -4,6 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { ConnectModal } from "@mysten/dapp-kit-react/ui";
 import { useDAppKit } from "@mysten/dapp-kit-react";
 import { useAuth, useSignIn, useSignOut } from "@/hooks/useAuth";
+import { Button } from "@/ui/button"
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Loading02Icon } from "@hugeicons/core-free-icons";
 
 export function AuthButton() {
 	const dAppKit = useDAppKit();
@@ -28,16 +31,27 @@ export function AuthButton() {
 	if (!connection.isConnected) {
 		return (
 			<>
-				<button onClick={() => setModalOpen(true)}>Connect Wallet</button>
+				<Button size="navbar" variant="navbar" onClick={() => setModalOpen(true)}
+					icon={modalOpen ? <HugeiconsIcon icon={Loading02Icon} className="animate-spin size-5 relative z-20" /> : undefined}
+					iconPosition="left"
+				>
+					Connect SUI Wallet
+				</Button>
 				<ConnectModal open={modalOpen} />
 			</>
 		);
 	}
 
 	return (
-		<button onClick={() => signIn.mutate()} disabled={signIn.isPending}>
+		<Button
+			size="navbar"
+			variant="navbar"
+			icon={signIn.isPending ? <HugeiconsIcon icon={Loading02Icon} className="animate-spin size-5 relative z-20" /> : undefined}
+			iconPosition="left"
+			onClick={() => signIn.mutate()} disabled={signIn.isPending}
+		>
 			{signIn.isPending ? "Check your wallet…" : "Sign in"}
 			{signIn.isError && " — retry"}
-		</button>
+		</Button>
 	);
 }

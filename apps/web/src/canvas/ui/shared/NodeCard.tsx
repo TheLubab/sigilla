@@ -76,7 +76,7 @@ export function NodeCard({
 	return (
 		<div
 			className={cn(
-				"relative w-52 rounded-2xl bg-white p-3 transition-all duration-150",
+				"relative w-52 rounded-2xl bg-base-50 p-3 transition-all duration-150",
 				"shadow-[0_8px_24px_-12px_rgba(0,0,0,0.18),_0_2px_6px_-2px_rgba(0,0,0,0.08)]",
 				selected && "ring-2 ring-accent ring-offset-2",
 			)}

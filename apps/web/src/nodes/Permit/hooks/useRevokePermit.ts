@@ -4,8 +4,7 @@ import { useCallback } from "react";
 import { useCurrentAccount } from "@mysten/dapp-kit-react";
 import { Transaction } from "@mysten/sui/transactions";
 
-import { sdk } from "@/lib/sdk";
-import { useExecutePtb } from "@/lib/hooks/useExecutePtb";
+import { useSigilClient } from "@/hooks/useSigilClient";
 import { useCanvas } from "@/canvas/useCanvas";
 
 interface Args {
@@ -18,19 +17,26 @@ interface Args {
 export function useRevokePermit() {
 	const patch = useCanvas((s) => s.patchNodeData);
 	const account = useCurrentAccount();
-	const executePtb = useExecutePtb();
+	const executePtb = () => { };
+	const client = useSigilClient();
 
 	return useCallback(
 		async ({ nodeId, permitId, ownerCapId, permitCapId }: Args) => {
+			alert("useRevokePermit not implemented");
+			return;
 			if (!account) return;
 			patch(nodeId, { errorMessage: undefined });
 			try {
 				const tx = new Transaction();
-				sdk.permit.revoke(tx, {
-					permit: permitId,
-					ownerCap: ownerCapId,
-					permitCapId,
-				});
+				tx.add(
+					client.sigil.call.permit.revoke({
+						arguments: {
+							permit: permitId,
+							cap: ownerCapId,
+							permitCapId,
+						},
+					}),
+				);
 				await executePtb(tx);
 				patch(nodeId, { state: "revoked" });
 			} catch (err) {
@@ -39,6 +45,6 @@ export function useRevokePermit() {
 				});
 			}
 		},
-		[account, executePtb, patch],
+		[account, client, executePtb, patch],
 	);
 }

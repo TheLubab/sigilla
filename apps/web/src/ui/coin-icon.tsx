@@ -1,9 +1,9 @@
-import type { CoinMetadata } from "@/lib/coins";
+import type { Coin } from "@/lib/coins";
 
-export function CoinIcon({ meta }: { meta: CoinMetadata }) {
+export function CoinIcon({ meta }: { meta: Pick<Coin, "symbol" | "iconUrl"> }) {
 	if (!meta.iconUrl) {
 		return (
-			<div className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-200 text-xxs font-semibold">
+			<div className="flex h-5 w-5 items-center justify-center rounded-full bg-base-200 text-xxs font-semibold">
 				{meta.symbol.slice(0, 1)}
 			</div>
 		);

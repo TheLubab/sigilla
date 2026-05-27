@@ -57,7 +57,7 @@ export function EmptyState({ id, data }: NodeProps<AgencyNodeType>) {
 
 			<ul className="flex flex-col gap-1.5 mb-2">
 				{deposits.length === 0 ? (
-					<li className="rounded-xl bg-white/25 px-2.5 py-2 text-center text-xxs uppercase font-semibold tracking-wider opacity-70">
+					<li className="rounded-xl bg-base-50/25 px-2.5 py-2 text-center text-xxs uppercase font-semibold tracking-wider opacity-70">
 						Funded on publish · pick assets below
 					</li>
 				) : (
@@ -88,8 +88,8 @@ export function EmptyState({ id, data }: NodeProps<AgencyNodeType>) {
 				className={cn(
 					"mt-auto flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl font-medium transition-all",
 					canAdd
-						? "bg-white/40 hover:bg-white/60 cursor-pointer"
-						: "bg-white/20 cursor-not-allowed opacity-50",
+						? "bg-base-50/40 hover:bg-base-50/60 cursor-pointer"
+						: "bg-base-50/20 cursor-not-allowed opacity-50",
 				)}
 			>
 				<HugeiconsIcon icon={PlusSignIcon} className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -112,7 +112,7 @@ function DepositRow({ row, allCoins, taken, disabled, onChange, onRemove }: Depo
 	const options = allCoins.filter((k) => k === row.coinKey || !taken.has(k));
 
 	return (
-		<li className="flex items-center gap-1.5 rounded-xl bg-white/40 px-2 py-1.5 font-medium">
+		<li className="flex items-center gap-1.5 rounded-xl bg-base-50/40 px-2 py-1.5 font-medium">
 			<select
 				value={row.coinKey}
 				onChange={(e) => onChange({ coinKey: e.target.value as CoinKey })}

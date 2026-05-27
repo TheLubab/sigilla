@@ -37,7 +37,7 @@ export function Inspector() {
 
 	if (!node) {
 		return (
-			<aside className="flex w-80 flex-col border-l border-line bg-white p-3">
+			<aside className="flex w-80 flex-col border-l border-line bg-base-50 p-3">
 				<p className="text-xs text-muted">Select a node.</p>
 			</aside>
 		);
@@ -53,7 +53,7 @@ export function Inspector() {
 	const kindLabel = module?.label ?? kind;
 
 	return (
-		<aside className="flex w-80 flex-col gap-4 overflow-auto border-l border-line bg-white p-3">
+		<aside className="flex w-80 flex-col gap-4 overflow-auto border-l border-line bg-base-50 p-3">
 			{/* Identity block */}
 			<div className="flex flex-col gap-1.5">
 				<div className="flex items-center justify-between">

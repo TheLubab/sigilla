@@ -1,4 +1,4 @@
-import type { CoinKey } from "@/lib/hooks/useWalletCoins";
+import type { CoinKey } from "@/config";
 
 export interface AgencyData {
 	agencyId: string;

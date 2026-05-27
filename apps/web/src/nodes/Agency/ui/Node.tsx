@@ -62,7 +62,7 @@ function AgencyNode(props: NodeProps<AgencyNodeType>) {
 				<EmptyState {...props} />
 			)}
 
-			<div className="border-3 border-blue-100 z-20 backdrop-blur-xs bg-zinc-200/10 overflow-hidden object-cover rounded-3xl absolute inset-0" />
+			<div className="border-3 border-blue-100 z-20 backdrop-blur-xs bg-base-200/10 overflow-hidden object-cover rounded-3xl absolute inset-0" />
 			<Image
 				alt="background abstract"
 				src={bg}

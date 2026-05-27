@@ -1,12 +1,9 @@
 import { COINS, network } from "@/config";
 
 export async function GET() {
-	const ids = Object.values(COINS[network]).filter(({ feed }) => !!feed);
+	const withFeed = Object.entries(COINS).filter(([, c]) => !!c.feed);
 
-	const params = ids.map(({ feed }) => {
-		if (!!feed) return `ids[]=${feed}`;
-		return null;
-	}).join("&");
+	const params = withFeed.map(([, c]) => `ids[]=${c.feed}`).join("&");
 
 	const server = network === "testnet" ? "hermes-beta.pyth.network" : "hermes.pyth.network";
 
@@ -17,11 +14,8 @@ export async function GET() {
 
 	const json = await res.json();
 
-	// map symbol -> usd number
 	const idToSymbol = Object.fromEntries(
-		Object.entries(COINS[network])
-			.filter(([_, { feed }]) => !!feed)
-			.map(([sym, coin]) => [coin.feed!.replace(/^0x/, ""), sym]),
+		withFeed.map(([sym, c]) => [c.feed!.replace(/^0x/, ""), sym]),
 	);
 	const prices: Record<string, number> = {};
 	for (const p of json.parsed) {

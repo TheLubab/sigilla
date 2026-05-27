@@ -35,11 +35,11 @@ export function ActionHandle({
 			? addSide === "right"
 				? "left-[calc(50%+20px)] -top-14"
 				: "right-[calc(50%+20px)] -top-14"
-		: position === Position.Left
-			? "-left-14 top-[calc(50%+20px)]"
-		: position === Position.Right
-			? "right-[-56px] top-[calc(50%+20px)]"
-		: "left-1/2 -translate-x-1/2 -bottom-14";
+			: position === Position.Left
+				? "-left-14 top-[calc(50%+20px)]"
+				: position === Position.Right
+					? "right-[-56px] top-[calc(50%+20px)]"
+					: "left-1/2 -translate-x-1/2 -bottom-14";
 
 	const handleClick = useCallback((e: React.MouseEvent) => {
 		e.stopPropagation();
@@ -82,7 +82,7 @@ export function ActionHandle({
 					>
 						<HugeiconsIcon
 							icon={PlusSignIcon}
-							className={cn("h-3.5 w-3.5 transition-colors", cooling ? "text-accent/50" : "text-accent group-hover:text-white")}
+							className={cn("h-3.5 w-3.5 transition-colors", cooling ? "text-accent/50" : "text-accent group-hover:text-base-50")}
 							strokeWidth={2.5}
 						/>
 					</button>

@@ -19,8 +19,8 @@ import { nodeTypes, type AppNode } from "../registry";
 import { FlowEdge } from "./FlowEdge";
 import { useCanvas } from "../useCanvas";
 import { usePersistCanvas } from "../use-persist-canvas";
-import { createAgency } from "../actions";
 import { useRouter } from "next/navigation";
+import { createCanvas } from "@/server/actions/create-canvas";
 
 const edgeTypes = { flow: FlowEdge };
 
@@ -60,9 +60,8 @@ export function Canvas(
 
 		if (isNew && !canvasId && !creatingRef.current) {
 			creatingRef.current = true;
-			alert("CREATE NEW")
 			const name = nodes.find(({ type }) => type === "agency")?.data.label;
-			createAgency({ nodes, edges, name }).then((newId) => {
+			createCanvas({ nodes, edges, name }).then((newId) => {
 				router.replace(`/app/agency/${newId}`);
 			});
 		}
@@ -93,23 +92,21 @@ export function Canvas(
 	const onPaneClick = useCallback(() => select(null), [select]);
 
 	return (
-		<div className="h-full w-full">
-			<ReactFlow
-				nodes={nodes}
-				edges={edges}
-				onNodesChange={onNodesChange}
-				onEdgesChange={onEdgesChange}
-				onConnect={onConnect}
-				onNodeClick={onNodeClick}
-				onPaneClick={onPaneClick}
-				defaultEdgeOptions={{ type: "flow" }}
-				edgeTypes={edgeTypes}
-				nodeTypes={nodeTypes}
-				fitView
-			>
-				<Background color="gray" gap={25} variant={BackgroundVariant.Dots} />
-				<Controls position="bottom-right" showInteractive={true} />
-			</ReactFlow>
-		</div>
+		<ReactFlow
+			nodes={nodes}
+			edges={edges}
+			onNodesChange={onNodesChange}
+			onEdgesChange={onEdgesChange}
+			onConnect={onConnect}
+			onNodeClick={onNodeClick}
+			onPaneClick={onPaneClick}
+			defaultEdgeOptions={{ type: "flow" }}
+			edgeTypes={edgeTypes}
+			nodeTypes={nodeTypes}
+			fitView
+		>
+			<Background color="gray" gap={25} variant={BackgroundVariant.Dots} />
+			<Controls position="bottom-right" showInteractive={true} />
+		</ReactFlow>
 	);
 }

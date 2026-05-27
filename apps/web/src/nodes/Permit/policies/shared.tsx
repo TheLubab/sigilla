@@ -5,10 +5,10 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { networkConfig } from "@/config";
 import { InfoIcon } from "@/canvas/ui/inspector/primitives";
 import type { PolicyConfig } from "..";
+import type { CoinKey } from "@/config"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type CoinKey = keyof typeof networkConfig.coinTypes;
 export type PoolKey = keyof typeof networkConfig.pools;
 
 // ─── Data ─────────────────────────────────────────────────────────────────────

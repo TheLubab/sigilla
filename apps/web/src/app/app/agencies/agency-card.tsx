@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CanvasWithAgency } from "./data";
 import { useCurrentClient } from "@mysten/dapp-kit-react";
 import { usePrices } from "@/hooks/usePrices";
-import { COINS, COINS_METADATA, network } from "@/config";
+import { COINS, network } from "@/config";
 import { useMemo } from "react";
 
 
@@ -30,33 +30,29 @@ export function AgencyCard({ canvas }: { canvas: CanvasWithAgency }) {
 		enabled: !!canvas.agencyId,
 	});
 	const { data: prices, isLoading: pricesLoading } = usePrices();
-	const tokens_ = COINS[network];
-	const tokens_metadata = COINS_METADATA[network];
 
 	const balances = useMemo(() => {
 		const list = balanceData?.balances ?? [];
-		const tokens = Object.fromEntries(Object.entries(tokens_).map(([k, v]) => {
-			return [v?.type, { ...v, symbol: k }]
-		}));
+		const byType = Object.fromEntries(
+			Object.entries(COINS).map(([key, c]) => [c.type, { ...c, key }]),
+		);
 		return list.map((b) => {
-			const token = tokens[b.coinType];
-			if (!token) {
+			const coin = byType[b.coinType];
+			if (!coin) {
 				console.warn(`INFORM DEVELOPER: Not supported ${network} coin: ${b.coinType}`);
 				return null;
 			}
-			const meta = tokens_metadata[token?.symbol];
-
-			const amount = meta ? Number(b.balance) / 10 ** meta.decimals : 0;
-			const price = meta ? prices?.[meta.symbol] : undefined;
+			const amount = Number(b.balance) / 10 ** coin.decimals;
+			const price = prices?.[coin.key];
 			return {
 				coinType: b.coinType,
-				symbol: meta?.symbol ?? "???",
-				iconUrl: meta?.iconUrl ?? "",
+				symbol: coin.symbol || coin.key,
+				iconUrl: coin.iconUrl,
 				amount,
 				usd: price != null ? amount * price : null,
 			};
 		}).filter((v) => !!v);
-	}, [balanceData, prices, tokens_metadata]);
+	}, [balanceData, prices]);
 
 	const totalUsd = useMemo(
 		() => balances.reduce((sum, r) => sum + (r.usd ?? 0), 0),
@@ -76,8 +72,8 @@ export function AgencyCard({ canvas }: { canvas: CanvasWithAgency }) {
 		<Link
 			href={`/app/agency/${canvas.id}`}
 			className={cn(
-				"group flex min-w-xs flex-col rounded-4xl border border-white bg-white p-8 pb-6",
-				"transition-colors duration-150 hover:border-zinc-200",
+				"group flex min-w-xs flex-col rounded-4xl border border-base-50 bg-base-50 p-8 pb-6",
+				"transition-colors duration-150 hover:border-base-200",
 				"focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2",
 			)}
 		>
@@ -106,7 +102,7 @@ export function AgencyCard({ canvas }: { canvas: CanvasWithAgency }) {
 						{balances.map((b) => (
 							<li
 								key={b.symbol}
-								className="font-mono bg-zinc-100 tabular-nums opacity-70 py-0.5 px-1 rounded-full text-xs font-medium"
+								className="font-mono bg-base-100 tabular-nums opacity-70 py-0.5 px-1 rounded-full text-xs font-medium"
 							>
 								{b.amount.toLocaleString()} {b.symbol}
 							</li>
@@ -131,7 +127,7 @@ export function AgencyCard({ canvas }: { canvas: CanvasWithAgency }) {
 						<span className="text-xs text-slate-400">Agents</span>
 					</span>
 				</div>
-				<span className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-900 text-white zinc-700 group-hover:bg-accent">
+				<span className="flex h-12 w-12 items-center justify-center rounded-full bg-base-900 text-base-50 base-700 group-hover:bg-accent">
 					<HugeiconsIcon icon={ArrowRight02Icon} className="h-7 w-7" />
 				</span>
 			</div>

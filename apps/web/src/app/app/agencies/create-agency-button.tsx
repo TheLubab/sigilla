@@ -10,14 +10,14 @@ export function CreateAgencyButton({ variant }: { variant?: "empty" }) {
 
 	if (variant === "empty") {
 		return (
-			<button onClick={handleCreate} className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-5 py-3 text-base font-medium text-white duration-200 transition-all hover:bg-accent">
+			<button onClick={handleCreate} className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-base-900 px-5 py-3 font-medium duration-200 transition-all hover:bg-accent">
 				<HugeiconsIcon icon={PlusSignIcon} className="h-4 w-4" strokeWidth={2.5} />
 				Create your first agency
 			</button>
 		);
 	}
 	return (
-		<button onClick={handleCreate} className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-5 py-3 text-base font-medium text-white duration-200 transition-all hover:bg-accent">
+		<button onClick={handleCreate} className="cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-base-900 px-5 py-3 font-medium text-base-50 duration-200 transition-all hover:bg-accent">
 			<HugeiconsIcon icon={PlusSignIcon} className="h-5 w-5" strokeWidth={2.5} />
 			Create
 		</button>

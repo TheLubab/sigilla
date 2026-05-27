@@ -48,7 +48,7 @@ export function DeployedState({ nodeId, permit, upstreamOwnerCapId, revoked }: P
 					disabled={!canRevoke || busy}
 					onClick={handleRevoke}
 					title={!upstreamOwnerCapId ? "Upstream Agency must be deployed first" : "Revoke agent access, irreversible!"}
-					className="mx-auto flex px-3 cursor-pointer rounded-full items-center justify-center gap-1.5 bg-red-500 py-1 text-xxs font-medium text-white hover:bg-red-600 disabled:opacity-35 disabled:pointer-events-none"
+					className="mx-auto flex px-3 cursor-pointer rounded-full items-center justify-center gap-1.5 bg-red-500 py-1 text-xxs font-medium text-base-50 hover:bg-red-600 disabled:opacity-35 disabled:pointer-events-none"
 				>
 					{busy &&
 						<HugeiconsIcon icon={Loading03Icon} className={"size-3.5 animate-spin"} strokeWidth={2.5} />
