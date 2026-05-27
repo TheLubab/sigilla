@@ -20,7 +20,6 @@ use sui::test_scenario::{Self as ts, Scenario};
 
 use sigil::agency::{Self, Agency, AgencyOwnerCap};
 use sigil::permit::{Self, Permit, PermitCap};
-use sigil::window::Window;
 use sigil::deepbook_swap_adapter::{
     Self as swap,
     DeepbookSwapAdapter,
@@ -66,8 +65,6 @@ fun cleanup(
     unit_test::destroy(permit_cap);
     clock::destroy_for_testing(clock);
 }
-
-fun w(max: u64, reset_ms: u64): Window { swap::new_window(max, reset_ms) }
 
 fun fake_pool_id(seed: u8, s: &mut Scenario): ID {
     let uid = object::new(s.ctx());
@@ -189,7 +186,7 @@ fun set_coin_budget_adds_budget() {
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(0, 1000, &mut s);
 
     swap::set_coin_budget<SUI_T>(
-        &mut permit, &owner_cap, 50, vector[w(100, MS_DAY)],
+        &mut permit, &owner_cap, 50, vector[100], vector[MS_DAY],
     );
     assert_eq!(swap::has_coin_budget<SUI_T>(&permit), true);
     assert_eq!(swap::has_coin_budget<USDC>(&permit), false);
@@ -204,8 +201,8 @@ fun set_coin_budget_replaces_existing() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(0, 1000, &mut s);
 
-    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 10, vector[]);
-    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 999, vector[w(2000, MS_DAY)]);
+    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 10, vector[], vector[]);
+    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 999, vector[2000], vector[MS_DAY]);
     assert_eq!(event::events_by_type<CoinBudgetSet>().length(), 2);
 
     cleanup(agency, owner_cap, permit, permit_cap, clock);
@@ -217,8 +214,8 @@ fun coin_budgets_are_type_isolated() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(0, 1000, &mut s);
 
-    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 50, vector[]);
-    swap::set_coin_budget<USDC>(&mut permit, &owner_cap, 200, vector[]);
+    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 50, vector[], vector[]);
+    swap::set_coin_budget<USDC>(&mut permit, &owner_cap, 200, vector[], vector[]);
 
     assert_eq!(swap::has_coin_budget<SUI_T>(&permit), true);
     assert_eq!(swap::has_coin_budget<USDC>(&permit), true);
@@ -234,7 +231,7 @@ fun remove_coin_budget_clears() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(0, 1000, &mut s);
 
-    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 50, vector[]);
+    swap::set_coin_budget<SUI_T>(&mut permit, &owner_cap, 50, vector[], vector[]);
     swap::remove_coin_budget<SUI_T>(&mut permit, &owner_cap);
 
     assert_eq!(swap::has_coin_budget<SUI_T>(&permit), false);

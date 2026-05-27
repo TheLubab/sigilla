@@ -43,6 +43,7 @@ const EOverDeepFee: u64 = 5;
 const ENoCoinBudgetToRemove: u64 = 6;
 const ENoPoolPolicyToRemove: u64 = 7;
 const EZeroAmount: u64 = 8;
+const EWindowLensMismatch: u64 = 9;
 
 // === Witness ===
 
@@ -168,26 +169,43 @@ public fun remove_pool_policy(
 
 // === Coin budget (Owner only) ===
 
+/// Spending budget for one input coin type. `windows_max[i]` is the cap for
+/// window `i`, `windows_reset_ms[i]` is its rolling duration (`0` for a
+/// lifetime cap). The vectors must have equal length.
 public fun set_coin_budget<T>(
     permit: &mut Permit,
     cap: &AgencyOwnerCap,
     per_tx_max: u64,
-    windows: vector<Window>,
+    windows_max: vector<u64>,
+    windows_reset_ms: vector<u64>,
 ) {
     permit.assert_owner(cap);
+    let n = windows_max.length();
+    assert!(n == windows_reset_ms.length(), EWindowLensMismatch);
+
+    let mut windows = vector<Window>[];
+    let mut i = 0;
+    while (i < n) {
+        windows.push_back(window::new(
+            *windows_max.borrow(i),
+            *windows_reset_ms.borrow(i),
+        ));
+        i = i + 1;
+    };
+
     let config: &mut Config = permit::config_mut(permit, DeepbookSwapAdapter {});
     let key = type_key<T>();
     if (config.coin_budgets.contains(key)) {
         let CoinBudget { .. } = config.coin_budgets.remove(key);
     };
-    let budget = CoinBudget { per_tx_max, windows };
-    config.coin_budgets.add(key, budget);
+    config.coin_budgets.add(key, CoinBudget { per_tx_max, windows });
+
     event::emit(CoinBudgetSet {
         permit_id: object::id(permit),
         coin_type: key,
         per_tx_max,
-        windows_max: windows.map_ref!(|w| window::max(w)),
-        windows_reset_ms: windows.map_ref!(|w| window::reset_ms(w)),
+        windows_max,
+        windows_reset_ms,
     });
 }
 
@@ -212,12 +230,6 @@ public fun set_max_deep_fee(
         permit_id: object::id(permit),
         max_deep_fee_per_tx: amount,
     });
-}
-
-// === Convenience window constructor ===
-
-public fun new_window(max: u64, reset_ms: u64): Window {
-    window::new(max, reset_ms)
 }
 
 // === Agent: swap ===

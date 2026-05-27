@@ -12,7 +12,6 @@ use sui::event;
 
 use sigil::agency::{Self, Agency, AgencyOwnerCap};
 use sigil::permit::{Self, Permit, PermitCap};
-use sigil::window::Window;
 use sigil::coin_adapter::{
     Self,
     CoinAdapter,
@@ -66,10 +65,6 @@ fun cleanup(
     clock::destroy_for_testing(clock);
 }
 
-fun w(max: u64, reset_ms: u64): Window {
-    coin_adapter::new_window(max, reset_ms)
-}
-
 // === Registration ===
 
 #[test]
@@ -95,7 +90,7 @@ fun set_policy_makes_coin_allowed() {
         &mut permit,
         &owner_cap,
         50,
-        vector[w(100, MS_DAY)],
+        vector[100], vector[MS_DAY],
     );
 
     assert_eq!(coin_adapter::has_policy<USDC>(&permit), true);
@@ -109,8 +104,8 @@ fun set_policy_replaces_existing() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
 
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 10, vector[w(50, MS_DAY)]);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 999, vector[w(9999, MS_WEEK)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 10, vector[50], vector[MS_DAY]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 999, vector[9999], vector[MS_WEEK]);
 
     // Withdrawing 100 should now work (was 10 per_tx max, now 999)
     let c = coin_adapter::take<USDC>(
@@ -128,7 +123,7 @@ fun set_policy_with_no_windows_only_enforces_per_tx() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
 
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[], vector[]);
 
     // Multiple withdrawals, no window cap → all succeed
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
@@ -150,7 +145,7 @@ fun set_policy_with_wrong_owner_aborts() {
     let mut permit_a = permit::new(&agency_a, &cap_a, 0, s.ctx());
     coin_adapter::register(&mut permit_a, &cap_a, s.ctx());
 
-    coin_adapter::set_policy<USDC>(&mut permit_a, &cap_b, 10, vector[]);
+    coin_adapter::set_policy<USDC>(&mut permit_a, &cap_b, 10, vector[], vector[]);
 
     unit_test::destroy(agency_a);
     unit_test::destroy(cap_a);
@@ -167,7 +162,7 @@ fun remove_policy_disallows_coin() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
 
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[MS_DAY]);
     assert_eq!(coin_adapter::has_policy<USDC>(&permit), true);
     coin_adapter::remove_policy<USDC>(&mut permit, &owner_cap);
     assert_eq!(coin_adapter::has_policy<USDC>(&permit), false);
@@ -193,7 +188,7 @@ fun remove_nonexistent_policy_aborts() {
 fun take_below_per_tx_succeeds() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 50, &clock, s.ctx());
     assert_eq!(c.value(), 50);
@@ -207,7 +202,7 @@ fun take_below_per_tx_succeeds() {
 fun take_at_per_tx_boundary_succeeds() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
     assert_eq!(c.value(), 100);
@@ -224,7 +219,7 @@ fun take_uncovered_coin_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
     // policy set for USDC, withdrawing SUI_T
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
     agency.deposit_coin(coin::mint_for_testing<SUI_T>(100, s.ctx()));
 
     let bad = coin_adapter::take<SUI_T>(&mut permit, &mut agency, &permit_cap, 1, &clock, s.ctx());
@@ -238,7 +233,7 @@ fun take_uncovered_coin_aborts() {
 fun take_over_per_tx_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     let bad = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 101, &clock, s.ctx());
 
@@ -251,7 +246,7 @@ fun take_over_per_tx_aborts() {
 fun take_over_window_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(150, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[150], vector[MS_DAY]);
 
     // First 100 OK
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
@@ -270,7 +265,7 @@ fun take_over_window_aborts() {
 fun window_rolls_over_after_reset_ms() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[MS_DAY]);
 
     // Day 1: drain window
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
@@ -290,7 +285,7 @@ fun window_rolls_over_after_reset_ms() {
 fun window_does_not_roll_before_reset_ms() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[MS_DAY]);
 
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
     coin::burn_for_testing(c1);
@@ -308,7 +303,7 @@ fun window_does_not_roll_before_reset_ms() {
 fun lifetime_window_drains_and_stays_drained() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, 0)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[0]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
     coin::burn_for_testing(c);
@@ -324,7 +319,7 @@ fun lifetime_window_drains_and_stays_drained() {
 fun lifetime_window_never_resets() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, 0)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[0]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
     coin::burn_for_testing(c);
@@ -341,7 +336,7 @@ fun lifetime_window_never_resets() {
 fun lifetime_window_never_resets_negative() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, 0)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[0]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
     coin::burn_for_testing(c);
@@ -358,7 +353,7 @@ fun lifetime_window_never_resets_negative() {
 fun window_aligns_to_boundary_on_long_jump() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(10000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(100, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[100], vector[MS_DAY]);
 
     // First spend at t=0; window starts here
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
@@ -389,7 +384,7 @@ fun stacked_windows_all_must_pass() {
         &mut permit,
         &owner_cap,
         100,
-        vector[w(100, MS_DAY), w(250, MS_WEEK), w(500, MS_WEEK * 4)],
+        vector[100, 250, 500], vector[MS_DAY, MS_WEEK, MS_WEEK * 4],
     );
 
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 100, &clock, s.ctx());
@@ -407,7 +402,7 @@ fun stacked_weekly_blocks_after_daily_passes() {
         &mut permit,
         &owner_cap,
         100,
-        vector[w(100, MS_DAY), w(250, MS_WEEK)],
+        vector[100, 250], vector[MS_DAY, MS_WEEK],
     );
 
     // Day 1: 100, day 2: 100, day 3: 100 → weekly is at 250 cap. Day 4: 1 → blocked.
@@ -435,7 +430,7 @@ fun take_with_wrong_permit_cap_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, cap, clock) = setup(1000, 0, &mut s);
     unit_test::destroy(cap);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     // Create a second permit and mint a cap from it; that cap doesn't authorize `permit`.
     let other_permit = permit::new(&agency, &owner_cap, 0, s.ctx());
@@ -457,7 +452,7 @@ fun take_with_wrong_permit_cap_aborts() {
 fun take_after_revoke_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     permit::revoke(&mut permit, &owner_cap, object::id(&permit_cap));
 
@@ -472,7 +467,7 @@ fun take_after_revoke_aborts() {
 fun take_after_expiry_aborts() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, mut clock) = setup(1000, 100, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     clock.set_for_testing(101); // past expiry
     let bad = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 1, &clock, s.ctx());
@@ -490,8 +485,8 @@ fun different_coin_types_have_independent_policies() {
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
     agency.deposit_coin(coin::mint_for_testing<SUI_T>(1000, s.ctx()));
 
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 50, vector[w(100, MS_DAY)]);
-    coin_adapter::set_policy<SUI_T>(&mut permit, &owner_cap, 200, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 50, vector[100], vector[MS_DAY]);
+    coin_adapter::set_policy<SUI_T>(&mut permit, &owner_cap, 200, vector[500], vector[MS_DAY]);
 
     // Drain USDC window
     let c1 = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 50, &clock, s.ctx());
@@ -525,7 +520,7 @@ fun register_emits_adapter_registered() {
 fun set_policy_emits_policy_set() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     let events = event::events_by_type<PolicySet>();
     assert_eq!(events.length(), 1);
@@ -538,7 +533,7 @@ fun set_policy_emits_policy_set() {
 fun remove_policy_emits_policy_removed() {
     let mut s = ts::begin(OWNER);
     let (agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[], vector[]);
     coin_adapter::remove_policy<USDC>(&mut permit, &owner_cap);
 
     let events = event::events_by_type<PolicyRemoved>();
@@ -552,7 +547,7 @@ fun remove_policy_emits_policy_removed() {
 fun take_emits_coin_taken() {
     let mut s = ts::begin(OWNER);
     let (mut agency, owner_cap, mut permit, permit_cap, clock) = setup(1000, 0, &mut s);
-    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[w(500, MS_DAY)]);
+    coin_adapter::set_policy<USDC>(&mut permit, &owner_cap, 100, vector[500], vector[MS_DAY]);
 
     let c = coin_adapter::take<USDC>(&mut permit, &mut agency, &permit_cap, 50, &clock, s.ctx());
 

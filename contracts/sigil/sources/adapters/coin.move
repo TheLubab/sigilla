@@ -37,6 +37,7 @@ const ECoinNotAllowed: u64 = 0;
 const EOverPerTx: u64 = 1;
 const EOverWindow: u64 = 2;
 const ENoPolicy: u64 = 3;
+const EWindowLensMismatch: u64 = 4;
 
 // === Witness ===
 
@@ -103,29 +104,44 @@ public fun register(
 // === Policy configuration (Owner only) ===
 
 /// Sets or replaces the policy for a coin type. Owner-only.
+///
+/// Spending windows are described by two parallel vectors: `windows_max[i]`
+/// is the cap for window `i`, `windows_reset_ms[i]` is its rolling duration
+/// (`0` for a lifetime cap). The vectors must have equal length.
 public fun set_policy<T>(
     permit: &mut Permit,
     cap: &AgencyOwnerCap,
     per_tx_max: u64,
-    windows: vector<Window>,
+    windows_max: vector<u64>,
+    windows_reset_ms: vector<u64>,
 ) {
     permit.assert_owner(cap);
+    let n = windows_max.length();
+    assert!(n == windows_reset_ms.length(), EWindowLensMismatch);
+
+    let mut windows = vector<Window>[];
+    let mut i = 0;
+    while (i < n) {
+        windows.push_back(window::new(
+            *windows_max.borrow(i),
+            *windows_reset_ms.borrow(i),
+        ));
+        i = i + 1;
+    };
+
     let config: &mut Config = permit::config_mut(permit, CoinAdapter {});
     let key = type_key<T>();
-    let policy = CoinPolicy { per_tx_max, windows };
-
     if (config.coins.contains(key)) {
-        let old = config.coins.remove(key);
-        let CoinPolicy { .. } = old;
+        let CoinPolicy { .. } = config.coins.remove(key);
     };
-    config.coins.add(key, policy);
+    config.coins.add(key, CoinPolicy { per_tx_max, windows });
 
     event::emit(PolicySet {
         permit_id: object::id(permit),
         coin_type: key,
         per_tx_max,
-        windows_max: windows.map_ref!(|w| window::max(w)),
-        windows_reset_ms: windows.map_ref!(|w| window::reset_ms(w)),
+        windows_max,
+        windows_reset_ms,
     });
 }
 
@@ -140,12 +156,6 @@ public fun remove_policy<T>(permit: &mut Permit, cap: &AgencyOwnerCap) {
         permit_id: object::id(permit),
         coin_type: key,
     });
-}
-
-/// Re-export of `window::new` so adapter users can build policies without
-/// importing `sigil::window` directly.
-public fun new_window(max: u64, reset_ms: u64): Window {
-    window::new(max, reset_ms)
 }
 
 // === Agent: withdraw ===
