@@ -14,8 +14,16 @@
 		"db:seed": "pnpm --filter @sigil/db run seed",
 		"db:studio": "pnpm --filter @sigil/db exec drizzle-kit studio",
 		"web:dev": "pnpm --filter web dev",
+		"move:summary": "cd contracts/sigil && sui move summary",
+		"sdk:codegen": "pnpm --filter @sigil/sdk codegen",
+		"sdk:build": "pnpm move:summary && pnpm sdk:codegen && pnpm --filter @sigil/sdk build",
 		"reset": "docker compose down -v && pnpm dc:up && pnpm db:migrate && pnpm db:seed",
 		"bootstrap": "pnpm install && pnpm dc:up && pnpm db:migrate && pnpm db:seed",
 		"dev": "pnpm dc:up && pnpm web:dev"
+	},
+	"pnpm": {
+		"overrides": {
+			"@mysten/sui": "2.17.0"
+		}
 	}
 }
