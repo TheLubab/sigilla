@@ -1,0 +1,1 @@
+ALTER TABLE "indexed_agencies" ADD COLUMN "owner_cap_id" varchar;

@@ -1,0 +1,1 @@
+ALTER TABLE "indexed_agencies" ADD COLUMN "name" varchar DEFAULT 'My Agency';

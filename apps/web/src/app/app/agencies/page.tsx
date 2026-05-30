@@ -1,14 +1,15 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoneySafeIcon } from "@hugeicons/core-free-icons";
-import { AgencyCard } from "./agency-card";
-import { CreateAgencyButton } from "./create-agency-button"
+
 import { requireSession } from "@/lib/auth/session";
-import { getCanvases } from "./data";
+import { AgencyCard } from "./agency-card";
+import { CreateAgencyButton } from "./create-agency-button";
+import { getMyAgencies } from "./data";
 
 export default async function AgenciesPage() {
 	const user = await requireSession();
-	const canvases = await getCanvases(user.id);
-	const isEmpty = canvases.length === 0;
+	const agencies = await getMyAgencies(user.suiAddress);
+	const isEmpty = agencies.length === 0;
 
 	return (
 		<div className="mx-auto w-full max-w-7xl px-2 py-16 relative">
@@ -25,8 +26,8 @@ export default async function AgenciesPage() {
 				<EmptyState />
 			) : (
 				<section className="mt-8 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 relative z-10">
-					{canvases.map((canvas) => (
-						<AgencyCard key={canvas.id} canvas={canvas} />
+					{agencies.map((agency) => (
+						<AgencyCard key={agency.suiId} agency={agency} />
 					))}
 				</section>
 			)}

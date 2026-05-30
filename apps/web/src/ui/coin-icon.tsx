@@ -1,4 +1,4 @@
-import type { Coin } from "@/lib/coins";
+import type { Coin } from "@sigil/config";
 
 export function CoinIcon({ meta }: { meta: Pick<Coin, "symbol" | "iconUrl"> }) {
 	if (!meta.iconUrl) {

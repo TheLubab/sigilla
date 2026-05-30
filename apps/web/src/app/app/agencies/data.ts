@@ -1,10 +1,13 @@
 import { db } from "@/lib/db";
 
-export async function getCanvases(userId: string) {
-	return db.query.agencyCanvases.findMany({
-		where: { userId },
-		with: { agency: true },
+/**
+ * Indexer-backed list of Agencies the connected wallet controls.
+ */
+export async function getMyAgencies(suiAddress: string) {
+	return db.query.indexedAgencies.findMany({
+		where: { capOwnerAddress: suiAddress },
+		orderBy: { createdAt: "desc" },
 	});
 }
 
-export type CanvasWithAgency = Awaited<ReturnType<typeof getCanvases>>[number];
+export type MyAgency = Awaited<ReturnType<typeof getMyAgencies>>[number];

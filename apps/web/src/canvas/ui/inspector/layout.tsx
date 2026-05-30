@@ -49,12 +49,14 @@ export function InfoIcon({ text }: { text: string }) {
 export function InspectorSection({
 	label,
 	info,
+	badge,
 	children,
 	onAdd,
 	onRemove,
 }: {
 	label: string;
 	info?: string;
+	badge?: ReactNode;
 	children: ReactNode;
 	onAdd?: () => void;
 	onRemove?: () => void;
@@ -68,6 +70,7 @@ export function InspectorSection({
 						{label}
 					</span>
 					{info && <InfoIcon text={info} />}
+					{badge}
 				</div>
 				<div className="flex items-center gap-0.5">
 					{onAdd && (

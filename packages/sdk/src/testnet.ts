@@ -8,7 +8,7 @@
 import type { SigilPackages } from "./config.js";
 
 export const TESTNET_PACKAGES: SigilPackages = {
-  sigil: "0xf4f7d56c2873e834c56acae1b6c6804cc7b995f467a53150e2096426fc7a3092",
+  sigil: "0xa27c3757e1345b482beee05adfc442067438f5736de5a38d020fe0e1e4f9c3fc",
   deepbook:
     "0x22be4cade64bf2d02412c7e8d0e8beea2f78828b948118d46735315409371a3c",
   token:

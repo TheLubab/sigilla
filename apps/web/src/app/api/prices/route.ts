@@ -1,7 +1,10 @@
 import { COINS, network } from "@/config";
 
+type CoinWithFeed = { feed: string };
+
 export async function GET() {
-	const withFeed = Object.entries(COINS).filter(([, c]) => !!c.feed);
+	const withFeed = (Object.entries(COINS) as Array<[string, Partial<CoinWithFeed>]>)
+		.filter((entry): entry is [string, CoinWithFeed] => !!entry[1].feed);
 
 	const params = withFeed.map(([, c]) => `ids[]=${c.feed}`).join("&");
 
@@ -15,7 +18,7 @@ export async function GET() {
 	const json = await res.json();
 
 	const idToSymbol = Object.fromEntries(
-		withFeed.map(([sym, c]) => [c.feed!.replace(/^0x/, ""), sym]),
+		withFeed.map(([sym, c]) => [c.feed.replace(/^0x/, ""), sym]),
 	);
 	const prices: Record<string, number> = {};
 	for (const p of json.parsed) {

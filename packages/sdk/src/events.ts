@@ -8,85 +8,45 @@
  */
 import type { SigilPackages } from "./config.js";
 
-export interface SwapExecuted {
-  permit_id: string;
-  permit_cap_id: string;
-  pool_id: string;
-  base_type: string;
-  quote_type: string;
-  is_base_to_quote: boolean;
-  amount_in: string;
-  amount_unfilled: string;
-  amount_out: string;
-  deep_paid: string;
-  min_out: string;
-}
-
-export interface LimitOrderPlaced {
-  permit_id: string;
-  permit_cap_id: string;
-  pool_id: string;
-  order_id: string;
-  client_order_id: string;
-  is_bid: boolean;
-  price: string;
-  quantity: string;
-  order_type: number;
-  pay_with_deep: boolean;
-  inserted: boolean;
-}
-
-export interface MarketOrderPlaced {
-  permit_id: string;
-  permit_cap_id: string;
-  pool_id: string;
-  client_order_id: string;
-  is_bid: boolean;
-  quantity: string;
-  pay_with_deep: boolean;
-}
-
-export interface OrderCanceled {
-  permit_id: string;
-  permit_cap_id: string;
-  pool_id: string;
-  order_id: string;
-}
-
-export interface PermitCapMinted {
-  permit_id: string;
-  permit_cap_id: string;
-}
-
-export interface PermitCapRevoked {
-  permit_id: string;
-  permit_cap_id: string;
-}
-
-export interface CoinTaken {
-  permit_id: string;
-  permit_cap_id: string;
-  adapter: string;
-  coin_type: string;
-  amount: string;
-}
-
+import * as sigilModules from "./sigil";
 /**
- * Map of human-readable event keys to the fully qualified Move type strings
- * for this package deployment. Use as `type === matchers.swapExecuted` etc.
+ * Strongly-typed matchers for fully qualified on-chain Move event type strings.
+ *
+ * @example
+ * ```ts
+ * switch (event.type) {
+ * case client.sigil.events.swapExecuted:
+ * // Safely matches: "0xYOUR_ACTIVE_PACKAGE_ID::deepbook_swap_adapter::SwapExecuted"
+ * handleSwap(event.parsedJson);
+ * break;
+ * * case client.sigil.events.limitOrderPlaced:
+ * handleLimitOrder(event.parsedJson);
+ * break;
+ * }
+ * }
+ * ```
  */
-export function eventKindMatchers(pkgs: SigilPackages) {
-  const swap = `${pkgs.sigil}::deepbook_swap_adapter`;
-  const orders = `${pkgs.sigil}::deepbook_orders_adapter`;
-  const coin = `${pkgs.sigil}::coin_adapter`;
-  const permit = `${pkgs.sigil}::permit`;
-  return {
-    swapExecuted: `${swap}::SwapExecuted`,
-    limitOrderPlaced: `${orders}::LimitOrderPlaced`,
-    marketOrderPlaced: `${orders}::MarketOrderPlaced`,
-    orderCanceled: `${orders}::OrderCanceled`,
-    coinTaken: `${coin}::CoinTaken`,
-    permitCapMinted: `${permit}::PermitCapMinted`,
-    permitCapRevoked: `${permit}::PermitCapRevoked`,
-  } as const;
+export type SigilEvents = {
+	[M in keyof typeof sigilModules]: {
+		[K in keyof typeof sigilModules[M]as K extends string
+		? (K extends Capitalize<K> ? Uncapitalize<K> : never)
+		: never
+		]: string;
+	};
+};
+
+export function createEventMatchers(pkgs: SigilPackages): SigilEvents {
+	return Object.fromEntries(
+		Object.entries(sigilModules).map(([modName, mod]) => {
+			const modEvents = Object.fromEntries(
+				Object.entries(mod)
+					.filter(([key, val]) => key[0] === key[0]?.toUpperCase() && val && typeof val === "object" && "name" in val)
+					.map(([key, val]) => [
+						key.charAt(0).toLowerCase() + key.slice(1),
+						(val.name as string).replace("@local-pkg/sigil", pkgs.sigil)
+					])
+			);
+			return [modName, modEvents];
+		})
+	) as unknown as SigilEvents;
 }

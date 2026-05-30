@@ -1,0 +1,1 @@
+ALTER TABLE "agency_canvases" DROP CONSTRAINT "agency_canvases_agency_id_indexed_agencies_id_fkey";

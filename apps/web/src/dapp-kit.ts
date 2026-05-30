@@ -5,7 +5,7 @@ import { sigil } from '@sigil/sdk';
 
 export const dAppKit = createDAppKit({
 	networks: [network],
-	createClient: (network) => new SuiGrpcClient({ network, baseUrl: GRPC_URLS[network] }).$extend(sigil()),
+	createClient: (network) => new SuiGrpcClient({ network, baseUrl: GRPC_URLS }).$extend(sigil()),
 });
 
 // Register types for hook type inference

@@ -1,12 +1,20 @@
 import type { NextConfig } from "next";
-import "./src/env.ts"
+import dotenv from 'dotenv'
+import path from 'path'
 
-const config: NextConfig = {
-	reactStrictMode: true,
-	transpilePackages: ["@sigil/sdk", "@sigil/db"],
-	experimental: {
-		optimizePackageImports: ["@hugeicons/core-free-icons"],
-	},
+
+const config = async () => {
+	dotenv.config({ path: path.resolve(__dirname, '../../.env') })
+
+	await import("./src/env.ts");
+
+	return {
+		reactStrictMode: true,
+		transpilePackages: ["@sigil/sdk", "@sigil/db"],
+		experimental: {
+			optimizePackageImports: ["@hugeicons/core-free-icons"],
+		}
+	} as NextConfig;
 };
 
 export default config;

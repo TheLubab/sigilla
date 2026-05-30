@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ConnectModal } from "@mysten/dapp-kit-react/ui";
 import { useDAppKit } from "@mysten/dapp-kit-react";
 import { useAuth, useSignIn, useSignOut } from "@/hooks/useAuth";
-import { Button } from "@/ui/button"
+import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading02Icon } from "@hugeicons/core-free-icons";
 

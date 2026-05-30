@@ -17,7 +17,9 @@
 		"move:summary": "cd contracts/sigil && sui move summary",
 		"sdk:codegen": "pnpm --filter @sigil/sdk codegen",
 		"sdk:build": "pnpm move:summary && pnpm sdk:codegen && pnpm --filter @sigil/sdk build",
-		"reset": "docker compose down -v && pnpm dc:up && pnpm db:migrate && pnpm db:seed",
+		"config:build": "pnpm --filter @sigil/config build",
+		"indexer:start": "pnpm --filter @sigil/indexer start",
+		"reset": "docker compose down -v && pnpm dc:up && pnpm db:migrate",
 		"bootstrap": "pnpm install && pnpm dc:up && pnpm db:migrate && pnpm db:seed",
 		"dev": "pnpm dc:up && pnpm web:dev"
 	},

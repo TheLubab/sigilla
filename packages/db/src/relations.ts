@@ -3,17 +3,42 @@ import * as schema from "./schema";
 
 export const relations = defineRelations(schema, (r) => ({
 	users: {
-		agencyCanvases: r.many.agencyCanvases(),
+		indexedAgencies: r.many.indexedAgencies(),
 	},
-	agencyCanvases: {
-		user: r.one.users({
-			from: r.agencyCanvases.userId,
-			to: r.users.id,
-		}),
-		agency: r.one.agencies({
-			from: r.agencyCanvases.agencyId,
-			to: r.agencies.suiId,
-		}),
-	}
-}));
 
+	indexedAgencies: {
+		owner: r.one.users({
+			from: r.indexedAgencies.capOwnerAddress,
+			to: r.users.suiAddress,
+		}),
+		permits: r.many.indexedPermits(),
+		uses: r.many.indexedPermitsUses(),
+	},
+
+	indexedPermits: {
+		agency: r.one.indexedAgencies({
+			from: r.indexedPermits.agencyId,
+			to: r.indexedAgencies.suiId,
+		}),
+		caps: r.many.indexedPermitCaps(),
+		uses: r.many.indexedPermitsUses(),
+	},
+
+	indexedPermitCaps: {
+		permit: r.one.indexedPermits({
+			from: r.indexedPermitCaps.permitId,
+			to: r.indexedPermits.suiId,
+		}),
+	},
+
+	indexedPermitsUses: {
+		agency: r.one.indexedAgencies({
+			from: r.indexedPermitsUses.agencyId,
+			to: r.indexedAgencies.suiId,
+		}),
+		permit: r.one.indexedPermits({
+			from: r.indexedPermitsUses.permitId,
+			to: r.indexedPermits.suiId,
+		}),
+	},
+}));
