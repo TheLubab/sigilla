@@ -1,18 +1,16 @@
 import { useState, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Info, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 
 export function InfoIcon({ text }: { text: string }) {
 	const [open, setOpen] = useState(false);
 	const [pos, setPos] = useState({ top: 0, left: 0 });
-	const ref = useRef<HTMLSpanElement>(null);
+	const ref = useRef<HTMLButtonElement>(null);
 
 	const show = () => {
 		if (!ref.current) return;
 		const r = ref.current.getBoundingClientRect();
 		const TOOLTIP_W = 240;
-		// Pop down-right by default; nudge leftward if it would overflow the viewport.
 		const left = Math.min(r.left, window.innerWidth - TOOLTIP_W - 8);
 		setPos({ top: r.bottom + 6, left: Math.max(8, left) });
 		setOpen(true);
@@ -20,22 +18,22 @@ export function InfoIcon({ text }: { text: string }) {
 
 	return (
 		<>
-			<span
+			<button
 				ref={ref}
-				className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-muted/40 text-[10px] font-semibold leading-none text-muted/70 transition-colors hover:border-ink hover:text-ink"
+				type="button"
+				className="inline-flex shrink-0 cursor-help items-center justify-center text-base-400 transition-colors hover:text-base-700 focus-visible:outline-none"
 				onMouseEnter={show}
 				onMouseLeave={() => setOpen(false)}
 				onFocus={show}
 				onBlur={() => setOpen(false)}
-				tabIndex={0}
 				aria-label={text}
 			>
-				i
-			</span>
+				<Info className="h-3.5 w-3.5" weight="fill" />
+			</button>
 			{open && typeof document !== "undefined" &&
 				createPortal(
 					<div
-						className="pointer-events-none fixed z-[1000] w-[240px] rounded-md bg-ink px-2.5 py-2 text-xs font-normal leading-relaxed text-bg shadow-lg"
+						className="pointer-events-none fixed z-[1000] w-[240px] rounded-md border border-base-200 bg-base-50 px-3 py-2.5 text-xs leading-relaxed text-base-700 shadow-lg"
 						style={{ top: pos.top, left: pos.left }}
 					>
 						{text}
@@ -79,7 +77,7 @@ export function InspectorSection({
 							onClick={onAdd}
 							className="rounded p-0.5 text-muted transition-colors hover:bg-black/5 hover:text-ink"
 						>
-							<HugeiconsIcon icon={PlusSignIcon} className="h-3 w-3" strokeWidth={2.5} />
+							<PlusIcon className="h-3 w-3" weight="bold" />
 						</button>
 					)}
 					{onRemove && (
@@ -88,7 +86,7 @@ export function InspectorSection({
 							onClick={onRemove}
 							className="rounded p-0.5 text-muted transition-colors hover:bg-black/5 hover:text-danger"
 						>
-							<HugeiconsIcon icon={Cancel01Icon} className="h-3 w-3" strokeWidth={2.5} />
+							<XIcon className="h-3 w-3" weight="bold" />
 						</button>
 					)}
 				</div>

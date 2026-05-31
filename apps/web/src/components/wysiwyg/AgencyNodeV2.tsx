@@ -2,8 +2,7 @@
 
 import { memo } from 'react';
 import { type Node, Position, type NodeProps } from '@xyflow/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { MoneySafeIcon } from '@hugeicons/core-free-icons';
+import { VaultIcon } from '@phosphor-icons/react/dist/ssr';
 import Image from 'next/image';
 import bg from '@/assets/images/bg2.jpg';
 
@@ -55,7 +54,7 @@ function AgencyNodeV2Impl({ data, selected }: NodeProps<AgencyNodeV2Type>) {
       )}
     >
       <div className="absolute top-0 -left-2 -translate-y-full h-6 px-2 flex gap-1 justify-center items-center">
-        <HugeiconsIcon icon={MoneySafeIcon} className="h-4 w-4" />
+        <VaultIcon className="h-4 w-4" />
         <h3 className="truncate font-medium">Agency Wallet</h3>
       </div>
 

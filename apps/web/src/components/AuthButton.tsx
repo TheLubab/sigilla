@@ -5,8 +5,7 @@ import { ConnectModal } from "@mysten/dapp-kit-react/ui";
 import { useDAppKit } from "@mysten/dapp-kit-react";
 import { useAuth, useSignIn, useSignOut } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button"
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading02Icon } from "@hugeicons/core-free-icons";
+import { CircleNotchIcon } from "@phosphor-icons/react/dist/ssr";
 
 export function AuthButton() {
 	const dAppKit = useDAppKit();
@@ -32,7 +31,7 @@ export function AuthButton() {
 		return (
 			<>
 				<Button size="navbar" variant="navbar" onClick={() => setModalOpen(true)}
-					icon={modalOpen ? <HugeiconsIcon icon={Loading02Icon} className="animate-spin size-5 relative z-20" /> : undefined}
+					icon={modalOpen ? <CircleNotchIcon className="animate-spin size-5 relative z-20" weight="bold" /> : undefined}
 					iconPosition="left"
 				>
 					Connect SUI Wallet
@@ -46,7 +45,7 @@ export function AuthButton() {
 		<Button
 			size="navbar"
 			variant="navbar"
-			icon={signIn.isPending ? <HugeiconsIcon icon={Loading02Icon} className="animate-spin size-5 relative z-20" /> : undefined}
+			icon={signIn.isPending ? <CircleNotchIcon className="animate-spin size-5 relative z-20" weight="bold" /> : undefined}
 			iconPosition="left"
 			onClick={() => signIn.mutate()} disabled={signIn.isPending}
 		>

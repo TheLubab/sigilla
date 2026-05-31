@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Transaction, type TransactionObjectArgument } from "@mysten/sui/transactions";
 import { useCurrentAccount } from "@mysten/dapp-kit-react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Loading03Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { XIcon, CircleNotchIcon, PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import toast from "react-hot-toast";
 
 import type { CoinKey } from "@sigil/config";
@@ -195,7 +194,7 @@ export function NewAgencyModal({ open, onClose }: { open: boolean; onClose: () =
 							size="sm"
 							onClick={addDeposit}
 							disabled={submitting}
-							icon={<HugeiconsIcon icon={PlusSignIcon} className="h-3 w-3" strokeWidth={2.5} />}
+							icon={<PlusIcon className="h-3 w-3" weight="bold" />}
 							className="justify-center text-xs"
 						>
 							Add deposit
@@ -207,7 +206,7 @@ export function NewAgencyModal({ open, onClose }: { open: boolean; onClose: () =
 					<DialogClose render={<Button variant="outline" disabled={submitting}>Cancel</Button>} />
 					<Button type="button" onClick={handleSubmit} disabled={submitting || !account}
 						icon={submitting && (
-							<HugeiconsIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" />
+							<CircleNotchIcon className="h-3.5 w-3.5 animate-spin" weight="bold" />
 						)}
 					>
 						{submitting ? "Creating…" : "Create Agency"}
@@ -259,7 +258,7 @@ function DepositInput({
 				onClick={onRemove}
 				disabled={disabled}
 				className="h-6 w-6 border-0 bg-transparent opacity-60 hover:opacity-100"
-				icon={<HugeiconsIcon icon={Cancel01Icon} className="h-3 w-3" strokeWidth={2.5} />}
+				icon={<XIcon className="h-3 w-3" weight="bold" />}
 			>
 			</Button>
 		</div>

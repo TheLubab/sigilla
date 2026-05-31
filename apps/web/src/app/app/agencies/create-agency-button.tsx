@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { NewAgencyModal } from "@/components/modals/NewAgencyModal";
 
@@ -14,7 +13,7 @@ export function CreateAgencyButton({ variant }: { variant?: "empty" }) {
 			<Button
 				onClick={() => setOpen(true)}
 				variant="primary"
-				icon={<HugeiconsIcon icon={PlusSignIcon} className="h-5 w-5" strokeWidth={2.5} />}
+				icon={<PlusIcon className="h-5 w-5" weight="bold" />}
 			>
 				Create your first agency
 			</Button>
@@ -22,7 +21,7 @@ export function CreateAgencyButton({ variant }: { variant?: "empty" }) {
 			<Button
 				onClick={() => setOpen(true)}
 				variant="primary"
-				icon={<HugeiconsIcon icon={PlusSignIcon} className="h-5 w-5" strokeWidth={2.5} />}
+				icon={<PlusIcon className="h-5 w-5" weight="bold" />}
 			>
 				Create
 			</Button>

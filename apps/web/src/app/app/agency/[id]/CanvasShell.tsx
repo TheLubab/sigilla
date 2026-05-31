@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowLeft02Icon } from '@hugeicons/core-free-icons';
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr';
 import { Button } from '@/components/ui/button';
 import { ActivityPanel } from '@/canvas/ui/ActivityPanel';
-import { useAgencyLive, type AgencyLive } from '@/canvas/nodes/Agency/hooks/useAgencyLive';
+import { useAgencyLive, type AgencyLive, type AgencyLivePermit } from '@/canvas/nodes/Agency/hooks/useAgencyLive';
 import { NewPermitModal } from '@/components/modals/NewPermitModal';
+import { EditPermitModal } from '@/components/modals/EditPermitModal';
 import { AgencyDepositModal } from '@/components/modals/AgencyDepositModal';
 import { CanvasV2 } from '@/components/wysiwyg/CanvasV2';
 import { AgencyWithdrawModal } from '@/components/modals/AgencyWithdrawModal';
@@ -28,6 +28,7 @@ export function CanvasShell({
   const [depositModalOpen, setDepositModalOpen] = useState(false);
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
   const [permitModalOpen, setPermitModalOpen] = useState(false);
+  const [editingPermit, setEditingPermit] = useState<AgencyLivePermit | null>(null);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -36,13 +37,10 @@ export function CanvasShell({
           <Button
             variant="sidebar"
             size="icon"
-            icon={<HugeiconsIcon className="size-5" icon={ArrowLeft02Icon} />}
+            icon={<ArrowLeftIcon className="size-5" />}
             href="/app/agencies"
           />
           <div className="text-xxs font-bold uppercase tracking-widest">Agency</div>
-        </div>
-        <div className="px-4 text-xxs text-muted">
-          Edits go straight to chain. There is no draft or publish step here.
         </div>
       </aside>
 
@@ -55,6 +53,7 @@ export function CanvasShell({
               onAddPermit={() => setPermitModalOpen(true)}
               onDeposit={() => setDepositModalOpen(true)}
               onWithdraw={() => setWithdrawModalOpen(true)}
+              onEditPermit={(p) => setEditingPermit(p)}
             />
           </div>
         </div>
@@ -79,6 +78,16 @@ export function CanvasShell({
         agencyId={agencyId}
         ownerCapId={live?.ownerCapId ?? null}
       />
+      {editingPermit && (
+        <EditPermitModal
+          key={editingPermit.permitId}
+          open={!!editingPermit}
+          onClose={() => setEditingPermit(null)}
+          agencyId={agencyId}
+          ownerCapId={live?.ownerCapId ?? null}
+          permit={editingPermit}
+        />
+      )}
     </div>
   );
 }

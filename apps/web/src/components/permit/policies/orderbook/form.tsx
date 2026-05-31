@@ -52,12 +52,13 @@ export function OrderbookForm({
 					value={config.balanceManagerId}
 					onChange={(e) => onChange({ ...config, balanceManagerId: e.target.value })}
 					placeholder="0x…"
-					className="w-full rounded border border-line bg-transparent px-1.5 py-0.5 font-mono text-xs text-ink outline-none focus:border-accent placeholder:text-muted/50"
+					className="w-full rounded border border-base-200 bg-transparent px-1.5 py-0.5 font-mono text-xs text-base-900 outline-none focus:border-primary-500 placeholder:text-base-400"
 				/>
 				<div className="flex items-center gap-2">
 					<RowLabel>Max open orders</RowLabel>
 					<div className="flex-1" />
 					<NumInput
+						min={1}
 						value={config.maxOpenOrders}
 						onChange={(maxOpenOrders) => onChange({ ...config, maxOpenOrders })}
 					/>
@@ -107,6 +108,7 @@ export function OrderbookForm({
 								<RowLabel>Max per order</RowLabel>
 								<div className="flex-1" />
 								<NumInput
+									min={1}
 									value={pool.maxOrderQuantity}
 									onChange={(maxOrderQuantity) => setPool({ ...pool, maxOrderQuantity })}
 								/>
@@ -125,7 +127,7 @@ export function OrderbookForm({
 								</select>
 							</div>
 							<label
-								className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
+								className="flex cursor-pointer items-center gap-1.5 text-xs text-base-500"
 								title="Orders that rest on the book provide liquidity; agent never takes liquidity (and never pays taker fees)."
 							>
 								<input
@@ -137,7 +139,7 @@ export function OrderbookForm({
 								<span>Only resting orders</span>
 							</label>
 							<label
-								className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
+								className="flex cursor-pointer items-center gap-1.5 text-xs text-base-500"
 								title="Paying fees in DEEP rather than the traded coin typically gets a discount."
 							>
 								<input

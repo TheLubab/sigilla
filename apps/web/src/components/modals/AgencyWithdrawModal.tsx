@@ -3,8 +3,7 @@
 import { useState, useMemo } from 'react';
 import { Transaction } from '@mysten/sui/transactions';
 import { useCurrentAccount } from '@mysten/dapp-kit-react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { XIcon, CircleNotchIcon, PlusIcon } from '@phosphor-icons/react/dist/ssr';
 import toast from 'react-hot-toast';
 
 import type { CoinKey } from '@sigil/config';
@@ -225,7 +224,7 @@ export function AgencyWithdrawModal({
               size="sm"
               onClick={addWithdrawal}
               disabled={submitting || availableCoinKeys.length === 0}
-              icon={<HugeiconsIcon icon={PlusSignIcon} className="h-3 w-3" strokeWidth={2.5} />}
+              icon={<PlusIcon className="h-3 w-3" weight="bold" />}
               className="justify-center text-xs mt-1"
             >
               Add withdrawal
@@ -247,7 +246,7 @@ export function AgencyWithdrawModal({
             disabled={submitting || !account || withdrawals.length === 0}
             icon={
               submitting && (
-                <HugeiconsIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" />
+                <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" weight="bold" />
               )
             }
           >
@@ -327,7 +326,7 @@ function WithdrawInput({
           onClick={onRemove}
           disabled={disabled}
           className="h-6 w-6 border-0 bg-transparent opacity-60 hover:opacity-100"
-          icon={<HugeiconsIcon icon={Cancel01Icon} className="h-3 w-3" strokeWidth={2.5} />}
+          icon={<XIcon className="h-3 w-3" weight="bold" />}
         />
       </div>
 

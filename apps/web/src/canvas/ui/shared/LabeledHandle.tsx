@@ -7,49 +7,50 @@ interface Props {
 	type: HandleType;
 	position: Position;
 	id?: string;
-	/** Caption rendered next to the handle. */
 	label: string;
-	/** Visual tone of the handle dot. */
 	tone?: "accent" | "muted";
 }
 
-/**
- * A small wrapper around React Flow's `Handle` that pairs it with a caption
- * (e.g. "permits", "trigger"). Captions appear outside the node body so the
- * graph reads like a wiring diagram, not a settings form.
- */
-export function LabeledHandle({
-	type,
-	position,
-	id,
-	label,
-	tone = "accent",
-}: Props) {
-	const dot =
-		tone === "accent"
-			? "bg-accent"
-			: "bg-node-muted";
+const WRAPPER: Record<Position, string> = {
+	[Position.Top]: "flex-col-reverse left-1/2 translate-y-full -translate-x-1/2",
+	[Position.Bottom]: "flex-col left-1/2 -translate-y-[6px] -translate-x-1/2",
+	[Position.Left]: "flex-row-reverse top-1/2 -translate-x-full -translate-y-1/2",
+	[Position.Right]: "top-1/2 -translate-y-1/2 translate-x-[6px]",
+};
+
+export function LabeledHandle({ type, position, id, label, tone = "accent" }: Props) {
 	const isHorizontal = position === Position.Left || position === Position.Right;
 
 	return (
 		<>
-			<Handle
-				type={type}
-				position={position}
-				id={id}
-				className="bg-none border-none h-3 w-3 hover:scale-125 z-50 transition-transform"
-			>
-				<span
-					className={cn(
-						"-translate-y-1/2 pointer-events-none absolute left-1/2 top-1/2  -translate-x-1/2",
-						"rounded-full h-2.5 w-2.5 border-2 border-canvas transition-transform",
-						dot,
-					)} />
-				<span
-					className={cn(
-						"absolute left-1/2 top-1/2 -translate-y-1/2 -translate-x-1/2",
-						"rounded-full h-9 w-9",
-					)} />
+			<Handle type={type} position={position} id={id} className="z-30">
+				<div className={cn("absolute flex items-center", WRAPPER[position])}>
+					<div className="group/dot relative flex h-3.5 w-3.5 items-center justify-center">
+						{/* bloom */}
+						<span
+							className={cn(
+								"absolute -inset-1 rounded-full opacity-0 blur-md transition-opacity duration-300 group-hover/dot:opacity-40",
+								tone === "accent" ? "bg-primary-500" : "bg-base-400",
+							)}
+						/>
+						{/* ring */}
+						<span
+							className={cn(
+								"absolute inset-0 rounded-full border-[1.5px] bg-canvas transition-colors duration-200",
+								tone === "accent"
+									? "border-primary-600/80 group-hover/dot:border-primary-500"
+									: "border-base-500/70 group-hover/dot:border-base-400",
+							)}
+						/>
+						{/* inner dot */}
+						<span
+							className={cn(
+								"h-1.5 w-1.5 rounded-full transition-all duration-200 group-hover/dot:scale-[1.6]",
+								tone === "accent" ? "bg-primary-600" : "bg-base-500",
+							)}
+						/>
+					</div>
+				</div>
 			</Handle>
 			<span
 				className={cn(

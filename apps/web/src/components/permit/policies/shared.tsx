@@ -1,8 +1,7 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Fragment, type ReactNode, useState } from "react";
+import { XIcon, PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { COINS, networkConfig } from "@/config";
 import { InfoIcon } from "@/canvas/ui/inspector/primitives";
 import type { PolicyConfig } from "./types";
@@ -95,27 +94,27 @@ export function ListEditor<T>({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 export const selectCls =
-	"rounded border border-line bg-bg px-1.5 py-0.5 text-xs text-ink outline-none focus:border-accent";
+	"rounded border border-base-200 bg-base-50 px-1.5 py-0.5 text-xs text-base-900 outline-none focus:border-primary-500";
 
 export const blockCardCls =
-	"flex flex-col gap-1.5 rounded-md border border-line/70 bg-bg/40 p-2";
+	"flex flex-col gap-2 rounded border border-base-200 bg-white p-2.5";
 
 // ─── Components ───────────────────────────────────────────────────────────────
 
 export function SubLabel({ label, info }: { label: string; info?: string }) {
 	return (
 		<div className="flex items-center gap-1.5">
-			<span className="shrink-0 text-[9px] font-bold uppercase tracking-widest text-muted/70">
+			<span className="shrink-0 text-[9px] font-bold uppercase tracking-widest text-base-400">
 				{label}
 			</span>
 			{info && <InfoIcon text={info} />}
-			<div className="h-px flex-1 bg-line" />
+			<div className="h-px flex-1 bg-base-200" />
 		</div>
 	);
 }
 
 export function RowLabel({ children }: { children: React.ReactNode }) {
-	return <span className="text-xs text-muted">{children}</span>;
+	return <span className="text-xs text-base-500">{children}</span>;
 }
 
 export function RemoveBtn({ onClick }: { onClick: () => void }) {
@@ -123,9 +122,9 @@ export function RemoveBtn({ onClick }: { onClick: () => void }) {
 		<button
 			type="button"
 			onClick={onClick}
-			className="shrink-0 rounded p-0.5 text-muted transition-colors hover:text-danger"
+			className="shrink-0 rounded p-0.5 text-base-400 transition-colors hover:text-danger-500"
 		>
-			<HugeiconsIcon icon={Cancel01Icon} className="h-3 w-3" strokeWidth={2.5} />
+			<XIcon className="h-3 w-3" weight="bold" />
 		</button>
 	);
 }
@@ -135,9 +134,10 @@ export function AddLink({ onClick, label }: { onClick: () => void; label: string
 		<button
 			type="button"
 			onClick={onClick}
-			className="self-start text-[10px] text-muted transition-colors hover:text-accent"
+			className="flex items-center gap-1.5 self-start rounded border border-dashed border-base-300 px-2 py-1 text-xs text-base-500 transition-colors hover:border-primary-500 hover:text-primary-700"
 		>
-			+ {label}
+			<PlusIcon className="h-3 w-3" weight="bold" />
+			{label}
 		</button>
 	);
 }
@@ -145,18 +145,30 @@ export function AddLink({ onClick, label }: { onClick: () => void; label: string
 export function NumInput({
 	value,
 	onChange,
+	min,
+	max,
 }: {
 	value: number;
 	onChange: (n: number) => void;
+	min?: number;
+	max?: number;
 }) {
+	const [raw, setRaw] = useState(() => (value === 0 ? "" : String(value)));
+
 	return (
 		<input
-			type="number"
+			type="text"
 			inputMode="decimal"
-			value={value === 0 ? "" : value}
-			placeholder="0"
-			onChange={(e) => onChange(toNum(e.target.value))}
-			className="w-16 rounded border border-line bg-transparent px-1.5 py-0.5 text-right font-mono text-xs text-ink outline-none focus:border-accent"
+			value={raw}
+			placeholder={min !== undefined ? String(min) : "0"}
+			onChange={(e) => {
+				const str = e.target.value;
+				if (str !== "" && !/^\d*\.?\d*$/.test(str)) return;
+				setRaw(str);
+				const n = toNum(str);
+				if (str !== "" && str !== "." && !isNaN(n)) onChange(n);
+			}}
+			className="w-16 rounded border border-base-200 bg-base-50 px-1.5 py-0.5 text-right font-mono text-xs text-base-900 outline-none focus:border-primary-500"
 		/>
 	);
 }

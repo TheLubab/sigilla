@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Tick01Icon } from "@hugeicons/core-free-icons";
+import { CopyIcon, CheckIcon } from "@phosphor-icons/react/dist/ssr";
 
 export function FieldRow({
 	label,
@@ -61,11 +60,11 @@ export function CopyFieldRow({
 				className="shrink-0 text-muted transition-colors hover:text-ink"
 				title="Copy"
 			>
-				<HugeiconsIcon
-					icon={copied ? Tick01Icon : Copy01Icon}
-					className="h-3 w-3"
-					strokeWidth={2.5}
-				/>
+				{copied ? (
+					<CheckIcon className="h-3 w-3" weight="bold" />
+				) : (
+					<CopyIcon className="h-3 w-3" weight="bold" />
+				)}
 			</button>
 		</div>
 	);

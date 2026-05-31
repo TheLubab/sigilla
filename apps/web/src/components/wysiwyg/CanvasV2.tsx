@@ -1,11 +1,14 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import {
   ReactFlow,
   Background,
   Controls,
   BackgroundVariant,
+  useNodesState,
+  useEdgesState,
+  applyNodeChanges,
   type NodeChange,
   type Edge,
 } from '@xyflow/react';
@@ -21,97 +24,106 @@ type V2Node = AgencyNodeV2Type | PermitNodeV2Type;
 const nodeTypes = { 'agency-v2': AgencyNodeV2, 'permit-v2': PermitNodeV2 };
 const edgeTypes = { flow: FlowEdge };
 
-/**
- * WYSIWYG canvas: every node on screen mirrors an on-chain object. No
- * draft, no publish, no store. Reads `useAgencyLive(agencyId)` and
- * renders one Agency + N Permit nodes. Positions are localStorage-only.
- */
 export function CanvasV2({
   agencyId,
   initialData,
   onAddPermit,
   onDeposit,
   onWithdraw,
+  onEditPermit,
 }: {
   agencyId: string;
   initialData?: AgencyLive;
   onAddPermit: () => void;
   onDeposit: () => void;
   onWithdraw: () => void;
+  onEditPermit: (permit: AgencyLive['permits'][number]) => void;
 }) {
   const { data: live, isLoading } = useAgencyLive(
     agencyId,
     initialData ? { initialData } : undefined
   );
+
   const account = useCurrentAccount();
   const { positions, set: setPosition } = useNodePositions(account?.address, agencyId);
 
-  // Local position overrides during drag — React Flow needs to mutate them
-  // in place via applyNodeChanges; we persist on commit (`dragging === false`).
-  const [draftPositions, setDraftPositions] = useState<Record<string, { x: number; y: number }>>(
-    {}
-  );
+  // 1. Let React Flow manage the active state of nodes and edges
+  const [nodes, setNodes] = useNodesState<V2Node>([]);
+  const [edges, setEdges] = useEdgesState<Edge>([]);
 
-  const nodes: V2Node[] = useMemo(() => {
-    if (!live) return [];
-    const list: V2Node[] = [];
-    list.push({
-      id: 'agency',
-      type: 'agency-v2',
-      position: draftPositions.agency ?? positions.agency ?? defaultPositionFor('agency', 0),
-      deletable: false,
-      data: { kind: 'agency', agencyId, onAddPermit, onDeposit, onWithdraw },
-    });
-    live.permits.forEach((permit, i) => {
-      const nodeId = `permit-${permit.permitId}`;
-      list.push({
-        id: nodeId,
-        type: 'permit-v2',
-        position: draftPositions[nodeId] ?? positions[nodeId] ?? defaultPositionFor(nodeId, i),
-        data: {
-          kind: 'permit',
-          permit,
-          agencyId,
-          ownerCapId: live.ownerCapId,
-        },
+  // 2. Sync on-chain data into React Flow's state
+  useEffect(() => {
+    if (!live) return;
+
+    setNodes((currentNodes) => {
+      // Create a map of existing nodes to preserve their internal React Flow state (dimensions, selection, live drag position)
+      const currentNodesMap = new Map(currentNodes.map((n) => [n.id, n]));
+      const nextNodes: V2Node[] = [];
+
+      // Process Agency Node
+      const agencyIdNode = 'agency';
+      const existingAgency = currentNodesMap.get(agencyIdNode);
+      nextNodes.push({
+        ...existingAgency, // Spread existing to keep dimensions/selection
+        id: agencyIdNode,
+        type: 'agency-v2',
+        // Fallback chain: Existing local state -> LocalStorage -> Default
+        position: existingAgency?.position || positions.agency || defaultPositionFor('agency', 0),
+        deletable: false,
+        data: { kind: 'agency', agencyId, onAddPermit, onDeposit, onWithdraw },
+      } as AgencyNodeV2Type);
+
+      // Process Permit Nodes
+      live.permits.forEach((permit, i) => {
+        const nodeId = `permit-${permit.permitId}`;
+        const existingNode = currentNodesMap.get(nodeId);
+
+        nextNodes.push({
+          ...existingNode,
+          id: nodeId,
+          type: 'permit-v2',
+          position:
+            existingNode?.position || positions[nodeId] || defaultPositionFor(nodeId, i + 1),
+          data: {
+            kind: 'permit',
+            permit,
+            agencyId,
+            ownerCapId: live.ownerCapId,
+            onEdit: () => onEditPermit(permit),
+          },
+        } as PermitNodeV2Type);
       });
+
+      return nextNodes;
     });
-    return list;
-  }, [live, positions, draftPositions, agencyId, onAddPermit]);
 
-  const edges: Edge[] = useMemo(() => {
-    if (!live) return [];
-    return live.permits.map((p) => ({
-      id: `auto-agency-${p.permitId}`,
-      source: 'agency',
-      target: `permit-${p.permitId}`,
-      type: 'flow',
-      selectable: false,
-      deletable: false,
-    }));
-  }, [live]);
+    // Derive edges purely from the live data
+    setEdges(
+      live.permits.map((p) => ({
+        id: `auto-agency-${p.permitId}`,
+        source: 'agency',
+        target: `permit-${p.permitId}`,
+        type: 'flow',
+        selectable: false,
+        deletable: false,
+      }))
+    );
+  }, [live, agencyId, onAddPermit, onDeposit, onWithdraw, onEditPermit, positions, setNodes, setEdges]);
 
+  // 3. Handle changes properly
   const onNodesChange = useCallback(
     (changes: NodeChange<V2Node>[]) => {
-      // Only act on position changes — selection/dimension events must not
-      // update draftPositions or they create an infinite render loop.
-      let any = false;
-      for (const c of changes) {
-        if (c.type === 'position' && c.position) {
-          any = true;
-          if (c.dragging === false) setPosition(c.id, c.position);
+      // First, apply all changes to the local state so React Flow functions correctly
+      setNodes((nds) => applyNodeChanges(changes, nds));
+
+      // Second, intercept drag completion to persist the new coordinates to localStorage
+      changes.forEach((c) => {
+        if (c.type === 'position' && c.dragging === false && c.position) {
+          setPosition(c.id, c.position);
         }
-      }
-      if (!any) return;
-      setDraftPositions((prev) => {
-        const next = { ...prev };
-        for (const c of changes) {
-          if (c.type === 'position' && c.position) next[c.id] = c.position;
-        }
-        return next;
       });
     },
-    [setPosition]
+    [setNodes, setPosition]
   );
 
   if (isLoading && !live) {

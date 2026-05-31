@@ -12,7 +12,7 @@ const config = async () => {
 		reactStrictMode: true,
 		transpilePackages: ["@sigil/sdk", "@sigil/db"],
 		experimental: {
-			optimizePackageImports: ["@hugeicons/core-free-icons"],
+			optimizePackageImports: ["@phosphor-icons/react"],
 		}
 	} as NextConfig;
 };

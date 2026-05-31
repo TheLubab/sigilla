@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { ArrowRightIcon } from '@phosphor-icons/react/dist/ssr';
 import { cn } from '@/lib/utils';
 import type { MyAgency } from './data';
 import { useAgencyLive } from '@/canvas/nodes/Agency/hooks/useAgencyLive';
@@ -89,7 +88,7 @@ export function AgencyCard({ agency }: { agency: MyAgency }) {
 
       <div className="mt-auto flex items-center justify-end">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-base-900 text-base-50 group-hover:bg-base-800">
-          <HugeiconsIcon icon={ArrowRight02Icon} className="h-7 w-7" />
+          <ArrowRightIcon className="h-7 w-7" />
         </span>
       </div>
     </Link>

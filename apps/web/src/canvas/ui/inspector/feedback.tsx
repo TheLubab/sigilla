@@ -1,14 +1,9 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { CircleNotchIcon } from "@phosphor-icons/react/dist/ssr";
 
 export function DeployingNotice() {
 	return (
 		<div className="flex items-center gap-2 rounded border border-accent/30 bg-accent/10 px-2.5 py-2 text-xs text-accent">
-			<HugeiconsIcon
-				icon={Loading03Icon}
-				className="h-3.5 w-3.5 shrink-0 animate-spin"
-				strokeWidth={2}
-			/>
+			<CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" weight="bold" />
 			Publishing transaction…
 		</div>
 	);

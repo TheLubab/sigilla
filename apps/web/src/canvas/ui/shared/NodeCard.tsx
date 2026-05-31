@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import { StatusDot } from "@/ui/status";
+import { StatusDot } from "@/components/ui/status";
 
 type Variant = "principal" | "trigger";
 
@@ -16,7 +16,7 @@ interface Props {
 	variant?: Variant;
 	/** Text shown in the external chip (principals) or as the kind tooltip. */
 	kindLabel: string;
-	icon: any;
+	icon: Icon;
 	label: string;
 	selected?: boolean;
 	statusVariant?: StatusVariant;
@@ -30,7 +30,7 @@ interface Props {
 export function NodeCard({
 	variant = "principal",
 	kindLabel,
-	icon,
+	icon: IconComp,
 	label,
 	selected,
 	statusVariant = "neutral",
@@ -50,11 +50,7 @@ export function NodeCard({
 			>
 				{/* Inline header: icon + label + status */}
 				<div className="flex items-center gap-1.5">
-					<HugeiconsIcon
-						icon={icon}
-						className="h-3.5 w-3.5 shrink-0 text-amber-700"
-						strokeWidth={1.8}
-					/>
+					<IconComp className="h-3.5 w-3.5 shrink-0 text-amber-700" />
 					<span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">
 						{label}
 					</span>
@@ -83,11 +79,7 @@ export function NodeCard({
 		>
 			{/* External kind chip (above the card, top-left) */}
 			<div className="absolute -top-6 left-0 flex h-6 items-center gap-1 px-2">
-				<HugeiconsIcon
-					icon={icon}
-					className="h-4 w-4 text-ink-soft"
-					strokeWidth={1.8}
-				/>
+				<IconComp className="h-4 w-4 text-ink-soft" />
 				<h3 className="truncate text-xs font-medium text-ink-soft">{kindLabel}</h3>
 			</div>
 

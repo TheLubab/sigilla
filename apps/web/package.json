@@ -10,9 +10,7 @@
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.5.0",
-		"@hugeicons/core-free-icons": "^4.1.4",
-		"@hugeicons/react": "^1.1.6",
-		"@mysten/dapp-kit-react": "^2.0.3",
+"@mysten/dapp-kit-react": "^2.0.3",
 		"@mysten/sui": "2.17.0",
 		"@phosphor-icons/react": "^2.1.10",
 		"@radix-ui/react-dialog": "^1.1.15",
