@@ -1,111 +1,258 @@
 import {
-	bigint, boolean, index, integer, jsonb, pgTable, timestamp,
-	uniqueIndex, uuid, varchar,
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
-	id: uuid("id").primaryKey().defaultRandom(),
-	suiAddress: varchar("sui_address").notNull().unique(),
-	displayName: varchar("display_name"),
-	createdAt: timestamp().notNull().defaultNow(),
+  id: uuid("id").primaryKey().defaultRandom(),
+  suiAddress: varchar("sui_address").notNull().unique(),
+  displayName: varchar("display_name"),
+  createdAt: timestamp().notNull().defaultNow(),
 });
 
 // `agencyCanvases` removed in the WYSIWYG rewrite. Agencies are addressed
 // by on-chain id; node positions live in localStorage.
 
 export const indexerState = pgTable("indexer_state", {
-	key: varchar("key").primaryKey(),
-	checkpoint: bigint("checkpoint", { mode: "bigint" }).notNull(),
-	updatedAt: timestamp().notNull().defaultNow(),
+  key: varchar("key").primaryKey(),
+  checkpoint: bigint("checkpoint", { mode: "bigint" }).notNull(),
+  updatedAt: timestamp().notNull().defaultNow(),
 });
-
 
 export const indexedAgencies = pgTable("indexed_agencies", {
-	suiId: varchar("id").primaryKey(),
+  suiId: varchar("id").primaryKey(),
 
-	name: varchar("name").default("My Agency"),
+  name: varchar("name").default("My Agency"),
 
-	capOwnerAddress: varchar("cap_owner_address")
-		.references(() => users.suiAddress, { onDelete: "no action" })
-		.notNull(),
+  capOwnerAddress: varchar("cap_owner_address")
+    .references(() => users.suiAddress, { onDelete: "no action" })
+    .notNull(),
 
-	// AgencyOwnerCap object id, captured from the AgencyCreated event. Required
-	// by every owner-only op (new permit, set policy, revoke). Nullable for
-	// rows indexed before this column landed; new rows always populate it.
-	ownerCapId: varchar("owner_cap_id"),
+  // AgencyOwnerCap object id, captured from the AgencyCreated event. Required
+  // by every owner-only op (new permit, set policy, revoke). Nullable for
+  // rows indexed before this column landed; new rows always populate it.
+  ownerCapId: varchar("owner_cap_id"),
 
-	balances: jsonb("balances").$type<AgencyBalances>().default({}),
-	objects: jsonb("objects").$type<AgencyObjects>().default({}),
+  balances: jsonb("balances").$type<AgencyBalances>().default({}),
+  objects: jsonb("objects").$type<AgencyObjects>().default({}),
 
-	lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
-	createdAt: timestamp().notNull().defaultNow(),
+  lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
 });
-
 
 export const indexedPermits = pgTable("indexed_permits", {
-	suiId: varchar("id").primaryKey(),
+  suiId: varchar("id").primaryKey(),
 
-	agencyId: varchar("agency_id")
-		.references(() => indexedAgencies.suiId, { onDelete: "no action" })
-		.notNull(),
+  agencyId: varchar("agency_id")
+    .references(() => indexedAgencies.suiId, { onDelete: "no action" })
+    .notNull(),
 
-	policies: jsonb("policies").$type<PermitPolicies>().default({}),
+  policies: jsonb("policies").$type<PermitPolicies>().default({}),
 
-	expiresAtMs: bigint("expires_at_ms", { mode: "bigint" }).notNull().default(0n),
+  expiresAtMs: bigint("expires_at_ms", { mode: "bigint" })
+    .notNull()
+    .default(0n),
 
-	lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
-	createdAt: timestamp().notNull().defaultNow(),
+  lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
 });
 
-export const indexedPermitCaps = pgTable("indexed_permit_caps", {
-	capId: varchar("cap_id").primaryKey(),
+export const indexedPermitCaps = pgTable(
+  "indexed_permit_caps",
+  {
+    capId: varchar("cap_id").primaryKey(),
 
-	permitId: varchar("permit_id")
-		.references(() => indexedPermits.suiId, { onDelete: "cascade" })
-		.notNull(),
+    permitId: varchar("permit_id")
+      .references(() => indexedPermits.suiId, { onDelete: "cascade" })
+      .notNull(),
 
-	isRevoked: boolean("is_revoked").notNull().default(false),
+    isRevoked: boolean("is_revoked").notNull().default(false),
 
-	lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
-	createdAt: timestamp().notNull().defaultNow(),
-	updatedAt: timestamp(),
-}, (table) => [
-	index("permit_idx").on(table.permitId),
-]);
+    lastCheckpoint: bigint("last_checkpoint", { mode: "bigint" }).notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp(),
+  },
+  (table) => [index("permit_idx").on(table.permitId)],
+);
 
-export const indexedPermitsUses = pgTable("indexed_permits_uses", {
-	id: uuid("id").primaryKey().defaultRandom(),
+export const indexedPermitsUses = pgTable(
+  "indexed_permits_uses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
 
-	agencyId: varchar("agency_id")
-		.references(() => indexedAgencies.suiId, { onDelete: "no action" })
-		.notNull(),
-	permitId: varchar("permit_id")
-		.references(() => indexedPermits.suiId, { onDelete: "no action" })
-		.notNull(),
-	capId: varchar("cap_id"),
+    agencyId: varchar("agency_id")
+      .references(() => indexedAgencies.suiId, { onDelete: "no action" })
+      .notNull(),
+    permitId: varchar("permit_id")
+      .references(() => indexedPermits.suiId, { onDelete: "no action" })
+      .notNull(),
+    capId: varchar("cap_id"),
 
-	txDigest: varchar("tx_digest").notNull(),
-	eventIndex: integer("event_index").notNull(),
-	eventType: varchar("event_type").notNull(),
-	sender: varchar("sender").notNull(),
+    txDigest: varchar("tx_digest").notNull(),
+    eventIndex: integer("event_index").notNull(),
+    eventType: varchar("event_type").notNull(),
+    sender: varchar("sender").notNull(),
 
-	data: jsonb("data").$type<EventDataPayload>().notNull(),
+    data: jsonb("data").$type<EventDataPayload>().notNull(),
 
-	checkpoint: bigint("checkpoint", { mode: "bigint" }).notNull(),
-	timestampMs: bigint("timestamp_ms", { mode: "bigint" }).notNull(),
-}, (table) => [
-	uniqueIndex("unique_tx_event").on(table.txDigest, table.eventIndex),
-	index("uses_agency_idx").on(table.agencyId),
-	index("uses_permit_idx").on(table.permitId),
-]);
+    checkpoint: bigint("checkpoint", { mode: "bigint" }).notNull(),
+    timestampMs: bigint("timestamp_ms", { mode: "bigint" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("unique_tx_event").on(table.txDigest, table.eventIndex),
+    index("uses_agency_idx").on(table.agencyId),
+    index("uses_permit_idx").on(table.permitId),
+  ],
+);
 
+// ─── Agency off-chain nodes ───────────────────────────────────────────────────
 
+export type AgencyNodeKind =
+  | "llm-agent"
+  | "strategy-agent"
+  | "mcp-server"
+  | "cron"
+  | "manual"
+  | "oracle"
+  | "webhook";
 
+export interface LlmAgentNodeConfig {
+  model:
+    | "claude-sonnet-4"
+    | "claude-opus-4"
+    | "gpt-5"
+    | "gpt-5-mini"
+    | "gemini-2.5-pro";
+  systemPrompt: string;
+  hotWalletAddress?: string;
+  permitId?: string;
+  capIssued?: boolean;
+  permitCapId?: string;
+}
+
+export interface StrategyAgentNodeConfig {
+  strategy: "dca" | "grid-maker" | "rebalance";
+  hotWalletAddress?: string;
+  permitId?: string;
+  capIssued?: boolean;
+  permitCapId?: string;
+  dca: { pair: string; perTickAmount: number };
+  grid: { pair: string; gridCount: number; stepPercent: number };
+  rebalance: {
+    weights: { coin: string; pct: number }[];
+    driftThresholdPct: number;
+  };
+}
+
+export interface McpServerNodeConfig {
+  endpoint?: string;
+  hotWalletAddress?: string;
+  permitId?: string;
+  capIssued?: boolean;
+  permitCapId?: string;
+}
+
+export interface CronNodeConfig {
+  every: number;
+  unit: "minute" | "hour" | "day";
+  agentNodeId?: string;
+}
+
+export interface ManualNodeConfig {
+  lastFiredAt?: number;
+  agentNodeId?: string;
+}
+
+export interface OracleNodeConfig {
+  pair: "SUI/USD" | "DEEP/USD" | "BTC/USD" | "ETH/USD";
+  comparator: "above" | "below" | "crosses";
+  threshold: number;
+  agentNodeId?: string;
+}
+
+export interface WebhookNodeConfig {
+  endpoint?: string;
+  agentNodeId?: string;
+}
+
+export type AgencyNodeConfig =
+  | LlmAgentNodeConfig
+  | StrategyAgentNodeConfig
+  | McpServerNodeConfig
+  | CronNodeConfig
+  | ManualNodeConfig
+  | OracleNodeConfig
+  | WebhookNodeConfig;
+
+export const agencyNodes = pgTable(
+  "agency_nodes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agencyId: varchar("agency_id")
+      .references(() => indexedAgencies.suiId, { onDelete: "cascade" })
+      .notNull(),
+    kind: varchar("kind").$type<AgencyNodeKind>().notNull(),
+    label: varchar("label").notNull(),
+    config: jsonb("config").$type<AgencyNodeConfig>().notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [index("nodes_agency_idx").on(table.agencyId)],
+);
+
+// ─── Agent hot wallets ────────────────────────────────────────────────────────
+
+export const agentWallets = pgTable("agent_wallets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  agentNodeId: uuid("agent_node_id").references(() => agencyNodes.id, {
+    onDelete: "cascade",
+  }),
+  suiAddress: varchar("sui_address").notNull().unique(),
+  // "{iv_hex}:{ciphertext_hex}:{authTag_hex}" — AES-256-GCM, encrypted with CUSTODY_MASTER_KEY
+  encryptedPrivateKey: text("encrypted_private_key").notNull(),
+  keyScheme: varchar("key_scheme", { length: 16 }).notNull().default("ed25519"),
+  createdAt: timestamp().notNull().defaultNow(),
+});
+
+// ─── Run history ──────────────────────────────────────────────────────────────
+
+export type RunStatus = "running" | "completed" | "failed";
+
+export const runs = pgTable(
+  "runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agentNodeId: uuid("agent_node_id")
+      .references(() => agencyNodes.id, { onDelete: "cascade" })
+      .notNull(),
+    triggerNodeId: uuid("trigger_node_id").references(() => agencyNodes.id, {
+      onDelete: "set null",
+    }),
+    source: varchar("source", { length: 16 }).notNull(),
+    status: varchar("status", { length: 16 }).$type<RunStatus>().notNull(),
+    bullJobId: varchar("bull_job_id"),
+    txDigest: varchar("tx_digest"),
+    errorMessage: text("error_message"),
+    startedAt: timestamp().notNull().defaultNow(),
+    finishedAt: timestamp(),
+  },
+  (table) => [
+    index("runs_agent_started_idx").on(table.agentNodeId, table.startedAt),
+  ],
+);
 
 /// Type helpers
 
 /**
- * Balances are keyed by Coin `TypeName` (e.g., "0x2::sui::SUI") 
+ * Balances are keyed by Coin `TypeName` (e.g., "0x2::sui::SUI")
  * and store the amount as a stringified u64 to prevent JS precision loss.
  */
 export type AgencyBalances = Record<string, string>;
@@ -126,26 +273,43 @@ export type EventDataPayload = Record<string, unknown>;
  * Based on your BCS Structs (CoinPolicy, PoolPolicy, CoinBudget).
  */
 export type Window = {
-	max: string; // u64 string
-	resetMs: string; // u64 string
+  max: string; // u64 string
+  resetMs: string; // u64 string
 };
 
 export type PermitPolicies = {
-	coinAdapter?: {
-		coins: Record<string, {
-			perTxMax: string;
-			windows: Window[];
-		}>;
-	};
-	deepbookSwap?: {
-		pools: Record<string, { maxInPerTx: string }>;
-		coinBudgets: Record<string, {
-			perTxMax: string;
-			windows: Window[];
-		}>;
-		maxDeepFeePerTx?: string;
-	};
+  coinAdapter?: {
+    coins: Record<
+      string,
+      {
+        perTxMax: string;
+        windows: Window[];
+      }
+    >;
+  };
+  deepbookSwap?: {
+    pools: Record<string, { maxInPerTx: string }>;
+    coinBudgets: Record<
+      string,
+      {
+        perTxMax: string;
+        windows: Window[];
+      }
+    >;
+    maxDeepFeePerTx?: string;
+  };
+  deepbookOrders?: {
+    pools: Record<
+      string,
+      {
+        maxOrderQuantity: string;
+        priceMin: string;
+        priceMax: string;
+        allowedSides: number;
+        requirePostOnly: boolean;
+        requirePayWithDeep: boolean;
+      }
+    >;
+    maxOpenOrders?: string;
+  };
 };
-
-
-

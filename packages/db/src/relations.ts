@@ -13,6 +13,33 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		permits: r.many.indexedPermits(),
 		uses: r.many.indexedPermitsUses(),
+		nodes: r.many.agencyNodes(),
+	},
+
+	agencyNodes: {
+		agency: r.one.indexedAgencies({
+			from: r.agencyNodes.agencyId,
+			to: r.indexedAgencies.suiId,
+		}),
+		wallet: r.one.agentWallets({
+			from: r.agencyNodes.id,
+			to: r.agentWallets.agentNodeId,
+		}),
+		runs: r.many.runs(),
+	},
+
+	agentWallets: {
+		agentNode: r.one.agencyNodes({
+			from: r.agentWallets.agentNodeId,
+			to: r.agencyNodes.id,
+		}),
+	},
+
+	runs: {
+		agent: r.one.agencyNodes({
+			from: r.runs.agentNodeId,
+			to: r.agencyNodes.id,
+		}),
 	},
 
 	indexedPermits: {
