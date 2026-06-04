@@ -7,14 +7,19 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"typecheck": "tsc -p tsconfig.json --noEmit"
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"studio": "bun run scripts/studio.ts"
 	},
 	"dependencies": {
 		"bullmq": "^5.34.0",
 		"ioredis": "^5.4.1"
 	},
 	"devDependencies": {
+		"@bull-board/api": "^6.4.0",
+		"@bull-board/express": "^6.4.0",
+		"@types/express": "^5.0.0",
 		"@types/node": "^22.19.19",
+		"express": "^4.21.0",
 		"typescript": "^5.0.0"
 	}
 }
