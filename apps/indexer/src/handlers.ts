@@ -150,7 +150,6 @@ registry.set(client.sigil.events.agency.balanceEvent, {
 		await db.transaction(async (tx) => {
 			const agencyId = String(data.agency_id);
 			const coinType = extractTypeName(data.coin_type);
-			console.log("aaa", coinType, data.coin_type)
 
 			// Lock the row to prevent race conditions during JSONB updates
 			const [agency] = await tx.select({ balances: indexedAgencies.balances })
@@ -374,6 +373,61 @@ registry.set(client.sigil.events.deepbookSwap.swapExecuted, {
 
 // ─── deepbook_orders_adapter ──────────────────────────────────────────────────
 
+registry.set(client.sigil.events.deepbookOrders.adapterRegistered, {
+	struct: client.sigil.bcs.deepbookOrders.AdapterRegistered,
+	onEvent: (data, ctx) =>
+		patchPermitPolicies(ctx, String(data.permit_id), (p) => {
+			p.deepbookOrders ??= { pools: {} };
+		}),
+});
+
+registry.set(client.sigil.events.deepbookOrders.adapterUnregistered, {
+	struct: client.sigil.bcs.deepbookOrders.AdapterUnregistered,
+	onEvent: (data, ctx) =>
+		patchPermitPolicies(ctx, String(data.permit_id), (p) => {
+			delete p.deepbookOrders;
+		}),
+});
+
+registry.set(client.sigil.events.deepbookOrders.poolPolicySet, {
+	struct: client.sigil.bcs.deepbookOrders.PoolPolicySet,
+	onEvent: (data, ctx) =>
+		patchPermitPolicies(ctx, String(data.permit_id), (p) => {
+			p.deepbookOrders ??= { pools: {} };
+			p.deepbookOrders.pools[String(data.pool_id)] = {
+				maxOrderQuantity: String(data.max_order_quantity),
+				priceMin: String(data.price_min),
+				priceMax: String(data.price_max),
+				allowedSides: Number(data.allowed_sides),
+				requirePostOnly: Boolean(data.require_post_only),
+				requirePayWithDeep: Boolean(data.require_pay_with_deep),
+			};
+		}),
+});
+
+registry.set(client.sigil.events.deepbookOrders.poolPolicyRemoved, {
+	struct: client.sigil.bcs.deepbookOrders.PoolPolicyRemoved,
+	onEvent: (data, ctx) =>
+		patchPermitPolicies(ctx, String(data.permit_id), (p) => {
+			if (!p.deepbookOrders) return;
+			delete p.deepbookOrders.pools[String(data.pool_id)];
+		}),
+});
+
+registry.set(client.sigil.events.deepbookOrders.maxOpenOrdersSet, {
+	struct: client.sigil.bcs.deepbookOrders.MaxOpenOrdersSet,
+	onEvent: (data, ctx) =>
+		patchPermitPolicies(ctx, String(data.permit_id), (p) => {
+			p.deepbookOrders ??= { pools: {} };
+			p.deepbookOrders.maxOpenOrders = String(data.max_open_orders);
+		}),
+});
+
+registry.set(client.sigil.events.deepbookOrders.openOrdersReset, {
+	struct: client.sigil.bcs.deepbookOrders.OpenOrdersReset,
+	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
+});
+
 registry.set(client.sigil.events.deepbookOrders.limitOrderPlaced, {
 	struct: client.sigil.bcs.deepbookOrders.LimitOrderPlaced,
 	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
@@ -384,8 +438,23 @@ registry.set(client.sigil.events.deepbookOrders.marketOrderPlaced, {
 	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
 });
 
+registry.set(client.sigil.events.deepbookOrders.orderModified, {
+	struct: client.sigil.bcs.deepbookOrders.OrderModified,
+	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
+});
+
 registry.set(client.sigil.events.deepbookOrders.orderCanceled, {
 	struct: client.sigil.bcs.deepbookOrders.OrderCanceled,
+	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
+});
+
+registry.set(client.sigil.events.deepbookOrders.ordersCanceled, {
+	struct: client.sigil.bcs.deepbookOrders.OrdersCanceled,
+	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
+});
+
+registry.set(client.sigil.events.deepbookOrders.allOrdersCanceled, {
+	struct: client.sigil.bcs.deepbookOrders.AllOrdersCanceled,
 	onEvent: (data, ctx) => logUseEvent(ctx, String(data.permit_id), data),
 });
 

@@ -2,7 +2,7 @@
 	"name": "sigil",
 	"version": "0.0.0",
 	"private": true,
-	"packageManager": "pnpm@10.33.4+sha512.1c67b3b359b2d408119ba1ed289f34b8fc3c6873412bec6fd264fbdc82489e510fcbecb9ce9d22dae7f3b76269d8441046014bdca53b9979cd7a561ad631b800",
+	"packageManager": "pnpm@11.5.1+sha512.93f7b57422ea7068257235b4c16eb60762eb68e1dc23723199cc739043ea9be2c4143274a399d8c6defa2b1176226d9ca1c4b63482d6200c1a8fbaa78c1d1485",
 	"engines": {
 		"node": ">=22"
 	},
@@ -13,19 +13,24 @@
 		"db:generate": "pnpm --filter @sigil/db exec drizzle-kit generate",
 		"db:seed": "pnpm --filter @sigil/db run seed",
 		"db:studio": "pnpm --filter @sigil/db exec drizzle-kit studio",
+		"queue:studio": "pnpm --filter @sigil/queue run studio",
 		"web:dev": "pnpm --filter web dev",
 		"move:summary": "cd contracts/sigil && sui move summary",
 		"sdk:codegen": "pnpm --filter @sigil/sdk codegen",
 		"sdk:build": "pnpm move:summary && pnpm sdk:codegen && pnpm --filter @sigil/sdk build",
 		"config:build": "pnpm --filter @sigil/config build",
+		"custody:build": "pnpm --filter @sigil/custody build",
 		"indexer:start": "pnpm --filter @sigil/indexer start",
+		"worker:dev": "pnpm --filter @sigil/worker dev",
+		"worker:start": "pnpm --filter @sigil/worker start",
 		"reset": "docker compose down -v && pnpm dc:up && pnpm db:migrate",
 		"bootstrap": "pnpm install && pnpm dc:up && pnpm db:migrate && pnpm db:seed",
 		"dev": "pnpm dc:up && pnpm web:dev"
 	},
 	"pnpm": {
 		"overrides": {
-			"@mysten/sui": "2.17.0"
+			"@mysten/sui": "2.17.0",
+			"ioredis": "5.11.0"
 		}
 	}
 }

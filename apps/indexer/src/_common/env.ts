@@ -11,7 +11,7 @@ config({ path: [root, path.resolve(process.cwd(), ".env")] });
 export const env = createEnv({
 	server: {
 		DATABASE_URL: z.url(),
-		PORT: z.number().min(2000).max(50000).default(4000),
+		PORT: z.coerce.number().min(2000).max(50000).default(4000),
 		NETWORK: z.enum(["mainnet", "testnet"]).default("testnet"),
 	},
 	runtimeEnvStrict: {
