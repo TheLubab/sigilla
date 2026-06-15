@@ -49,7 +49,8 @@ services:
       CUSTODY_MASTER_KEY: ${CUSTODY_MASTER_KEY}
       SUI_NETWORK: testnet
       WORKER_PORT: "4001"
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      PYTH_HERMES_URL: ${PYTH_HERMES_URL:-https://hermes.pyth.network}
     ports: ["4001:4001"]
     depends_on:
       db: { condition: service_healthy }
