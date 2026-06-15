@@ -52,6 +52,11 @@ export const indexedAgencies = pgTable("indexed_agencies", {
 export const indexedPermits = pgTable("indexed_permits", {
   suiId: varchar("id").primaryKey(),
 
+  // User-facing name, set off-chain (not on-chain). Nullable; the UI falls back
+  // to a truncated id when absent. The indexer never writes this column, so it
+  // survives re-indexing.
+  name: varchar("name"),
+
   agencyId: varchar("agency_id")
     .references(() => indexedAgencies.suiId, { onDelete: "no action" })
     .notNull(),
@@ -127,11 +132,10 @@ export type AgencyNodeKind =
 
 export interface LlmAgentNodeConfig {
   model:
-    | "claude-sonnet-4"
-    | "claude-opus-4"
-    | "gpt-5"
-    | "gpt-5-mini"
-    | "gemini-2.5-pro";
+    | "deepseek-v3"
+    | "llama-3.3-70b"
+    | "gemini-2.0-flash"
+    | "qwen-2.5-72b";
   systemPrompt: string;
   hotWalletAddress?: string;
   permitId?: string;
@@ -192,6 +196,17 @@ export type AgencyNodeConfig =
   | ManualNodeConfig
   | OracleNodeConfig
   | WebhookNodeConfig;
+
+// An agent is "active" once its PermitCap has been issued and not revoked.
+// Revocation (deactivateAgentNode) clears both fields, so this is the single
+// off-chain source of truth for "should a trigger / the worker run this agent".
+export function isAgentActive(config: AgencyNodeConfig | null | undefined): boolean {
+  const c = config as
+    | { capIssued?: boolean; permitCapId?: string }
+    | null
+    | undefined;
+  return c?.capIssued === true && !!c?.permitCapId;
+}
 
 export const agencyNodes = pgTable(
   "agency_nodes",

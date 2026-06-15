@@ -1,0 +1,1 @@
+ALTER TABLE "indexed_permits" ADD COLUMN "name" varchar;
