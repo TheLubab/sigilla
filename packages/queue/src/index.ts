@@ -1,3 +1,4 @@
+export { UnrecoverableError } from "bullmq";
 export { makeRedis } from "./connection";
 export {
 	type FireSource,
