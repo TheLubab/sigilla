@@ -4,7 +4,7 @@ import { type ReactNode, useState, useMemo } from 'react';
 import { Transaction } from '@mysten/sui/transactions';
 import { useCurrentAccount } from '@mysten/dapp-kit-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleNotchIcon } from '@phosphor-icons/react/dist/ssr';
+import { CircleNotchIcon, CopyIcon } from '@phosphor-icons/react/dist/ssr';
 import toast from 'react-hot-toast';
 import type { CoinKey } from '@sigil/config';
 import type { PermitPolicies } from '@sigil/db';
@@ -20,6 +20,7 @@ import {
   type PolicyChainShape,
 } from '@/components/permit/policies';
 import { makeCoinCache, coinByType } from '@/lib/coins/helpers';
+import { setPermitName } from '@/server/actions/permits';
 import { getCoinByType, networkConfig } from '@/config';
 import type { AgencyLivePermit } from '@/canvas/nodes/Agency/hooks/useAgencyLive';
 
@@ -263,6 +264,7 @@ export function EditPermitModal({
   const initialExpiry = useMemo(() => Number(permit.expiresAtMs), [permit]);
   const initialPolicies = useMemo(() => fromChainPolicies(permit.policies), [permit]);
 
+  const [name, setName] = useState(permit.name ?? '');
   const [expiresAtMs, setExpiresAtMs] = useState(initialExpiry);
   const [policies, setPolicies] = useState<PolicyConfig[]>(initialPolicies);
   const [submitting, setSubmitting] = useState(false);
@@ -277,7 +279,6 @@ export function EditPermitModal({
 
   const handleSubmit = async () => {
     if (!account) { toast.error('Connect a wallet first'); return; }
-    if (!ownerCapId) { toast.error('Owner cap not yet indexed — try again in a moment'); return; }
     if (expiresAtMs > 0 && isNaN(expiresAtMs)) { toast.error('Expiry date is invalid'); return; }
 
     for (const p of policies) {
@@ -303,41 +304,62 @@ export function EditPermitModal({
       }
     }
 
+    const nameChanged = name.trim() !== (permit.name ?? '');
+    const expiryChanged = expiresAtMs !== initialExpiry;
+    const policiesChanged = JSON.stringify(policies) !== JSON.stringify(initialPolicies);
+
+    if (!nameChanged && !expiryChanged && !policiesChanged) {
+      toast('No changes to save');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const tx = new Transaction();
-      const sigil = client.sigil;
-      const permitArg = tx.object(permit.permitId);
-      const cap = tx.object(ownerCapId);
-
-      if (expiresAtMs !== initialExpiry) {
-        tx.add(sigil.call.permit.setExpiry({
-          arguments: { permit: permitArg, cap, expiresAt: expiresAtMs },
-        }));
-      }
-
-      const { useCoin } = makeCoinCache();
-      const policyCtx: PolicyBuildCtx = {
-        tx, sigil, permit: permitArg, cap,
-        resolveCoin: (k) => useCoin(k),
-      };
-
-      for (const m of POLICY_MODULES) {
-        const current = policies.find((p) => p.kind === m.kind);
-        const prev = chainShapeFor(m.kind, permit.policies);
-
-        if (current && m.publish.build) {
-          m.publish.build(current as never, prev, policyCtx);
-        } else if (!current && prev !== null && m.publish.dropAll) {
-          m.publish.dropAll(prev, policyCtx);
+      // Only sign an on-chain tx when something on-chain actually changed —
+      // the name is off-chain, so name-only edits skip the wallet entirely.
+      if (expiryChanged || policiesChanged) {
+        if (!ownerCapId) {
+          toast.error('Owner cap not yet indexed — try again in a moment');
+          return;
         }
+        const tx = new Transaction();
+        const sigil = client.sigil;
+        const permitArg = tx.object(permit.permitId);
+        const cap = tx.object(ownerCapId);
+
+        if (expiryChanged) {
+          tx.add(sigil.call.permit.setExpiry({
+            arguments: { permit: permitArg, cap, expiresAt: expiresAtMs },
+          }));
+        }
+
+        const { useCoin } = makeCoinCache();
+        const policyCtx: PolicyBuildCtx = {
+          tx, sigil, permit: permitArg, cap,
+          resolveCoin: (k) => useCoin(k),
+        };
+
+        for (const m of POLICY_MODULES) {
+          const current = policies.find((p) => p.kind === m.kind);
+          const prev = chainShapeFor(m.kind, permit.policies);
+
+          if (current && m.publish.build) {
+            m.publish.build(current as never, prev, policyCtx);
+          } else if (!current && prev !== null && m.publish.dropAll) {
+            m.publish.dropAll(prev, policyCtx);
+          }
+        }
+
+        const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
+        if (result.FailedTransaction) {
+          throw new Error(result.FailedTransaction.status.error?.message ?? 'Transaction failed');
+        }
+        await client.core.waitForTransaction({ result, include: { effects: true, events: true } });
       }
 
-      const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
-      if (result.FailedTransaction) {
-        throw new Error(result.FailedTransaction.status.error?.message ?? 'Transaction failed');
+      if (nameChanged) {
+        await setPermitName(permit.permitId, agencyId, name.trim());
       }
-      await client.core.waitForTransaction({ result, include: { effects: true, events: true } });
 
       toast.success('Permit updated');
       queryClient.invalidateQueries({ queryKey: ['agency-live', agencyId] });
@@ -360,6 +382,38 @@ export function EditPermitModal({
         </DialogHeader>
 
         <div className="flex flex-col gap-5 py-1">
+          <div className="flex flex-col gap-2.5">
+            <SectionLabel>Permit ID</SectionLabel>
+            <div className="flex items-center gap-2 rounded-xl border border-base-200 bg-base-100 px-3 py-2">
+              <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-base-700">
+                {permit.permitId}
+              </code>
+              <button
+                type="button"
+                onClick={() =>
+                  navigator.clipboard.writeText(permit.permitId).then(
+                    () => toast.success('Copied'),
+                    () => toast.error('Copy failed')
+                  )
+                }
+                className="rounded p-1 opacity-60 transition-opacity hover:opacity-100"
+                title="Copy permit address"
+              >
+                <CopyIcon className="h-3.5 w-3.5" weight="bold" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <SectionLabel>Name</SectionLabel>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Trading desk (optional)"
+              maxLength={60}
+            />
+          </div>
+
           <div className="flex flex-col gap-2.5">
             <SectionLabel>Expiry</SectionLabel>
             <ExpiryRow value={expiresAtMs} onChange={setExpiresAtMs} />
@@ -403,7 +457,7 @@ export function EditPermitModal({
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting || !account || !ownerCapId}
+            disabled={submitting || !account}
             icon={submitting && <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" weight="bold" />}
           >
             {submitting ? 'Saving…' : 'Save Changes'}

@@ -83,6 +83,8 @@ body {
 .react-flow__handle {
   background: var(--color-accent-500);
   border-color: var(--color-base-50);
+  height: 8px;
+  width: 8px;
 }
 
 .flow-edge {

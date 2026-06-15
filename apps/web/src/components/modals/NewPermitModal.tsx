@@ -17,6 +17,7 @@ import {
   type PolicyKind,
 } from '@/components/permit/policies';
 import { makeCoinCache } from '@/lib/coins/helpers';
+import { setPermitName } from '@/server/actions/permits';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -175,6 +176,7 @@ export function NewPermitModal({
   const client = useSigilClient();
   const account = useCurrentAccount();
   const queryClient = useQueryClient();
+  const [name, setName] = useState('');
   const [expiresAtMs, setExpiresAtMs] = useState(0);
   const [policies, setPolicies] = useState<PolicyConfig[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -259,10 +261,30 @@ export function NewPermitModal({
       if (result.FailedTransaction) {
         throw new Error(result.FailedTransaction.status.error?.message ?? 'Transaction failed');
       }
-      await client.core.waitForTransaction({
+      const full = await client.core.waitForTransaction({
         result,
         include: { effects: true, events: true },
       });
+
+      // Persist the off-chain name against the freshly created permit id. The
+      // upsert in setPermitName tolerates the indexer not having written the
+      // row yet.
+      const trimmedName = name.trim();
+      if (trimmedName) {
+        const created = (full.Transaction?.events ?? []).find((e) =>
+          e.eventType.endsWith('::permit::PermitCreated')
+        );
+        const permitId = created
+          ? String((created.json as { permit_id?: string })?.permit_id ?? '')
+          : '';
+        if (permitId) {
+          try {
+            await setPermitName(permitId, agencyId, trimmedName);
+          } catch {
+            toast.error('Permit created, but saving its name failed');
+          }
+        }
+      }
 
       toast.success('Permit created');
       queryClient.invalidateQueries({ queryKey: ['agency-live', agencyId] });
@@ -291,6 +313,17 @@ export function NewPermitModal({
         </DialogHeader>
 
         <div className="flex flex-col gap-5 py-1">
+          {/* Name */}
+          <div className="flex flex-col gap-2.5">
+            <SectionLabel>Name</SectionLabel>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Trading desk (optional)"
+              maxLength={60}
+            />
+          </div>
+
           {/* Expiry */}
           <div className="flex flex-col gap-2.5">
             <SectionLabel>Expiry</SectionLabel>

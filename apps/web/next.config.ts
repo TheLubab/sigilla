@@ -10,7 +10,7 @@ const config = async () => {
 
 	return {
 		reactStrictMode: true,
-		transpilePackages: ["@sigil/sdk", "@sigil/db"],
+		transpilePackages: ["@sigil/sdk", "@sigil/db", "@sigil/queue"],
 		experimental: {
 			optimizePackageImports: ["@phosphor-icons/react"],
 		}

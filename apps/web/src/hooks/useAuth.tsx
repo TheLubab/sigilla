@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDAppKit, } from "@mysten/dapp-kit-react";
+import { useRouter } from "next/navigation";
 
 export type AuthUser = {
 	id: string;
@@ -27,6 +28,7 @@ export function useAuth() {
 export function useSignIn() {
 	const dAppKit = useDAppKit();
 	const qc = useQueryClient();
+	const router = useRouter();
 
 	return useMutation({
 		mutationFn: async () => {
@@ -53,7 +55,12 @@ export function useSignIn() {
 			if (!res.ok) throw new Error("Verification failed");
 			return (await res.json()).user as AuthUser;
 		},
-		onSuccess: (user) => qc.setQueryData(authKey, user),
+		onSuccess: (user) => {
+			qc.setQueryData(authKey, user);
+			// Cookie is now set; land on the app and let server components re-fetch.
+			router.replace("/app");
+			router.refresh();
+		},
 	});
 }
 
@@ -61,11 +68,17 @@ export function useSignIn() {
 export function useSignOut() {
 	const dAppKit = useDAppKit();
 	const qc = useQueryClient();
+	const router = useRouter();
 	return useMutation({
 		mutationFn: () => {
 			dAppKit.disconnectWallet();
 			return fetch("/api/auth/logout", { method: "POST" })
 		},
-		onSuccess: () => qc.setQueryData(authKey, null),
+		onSuccess: () => {
+			qc.setQueryData(authKey, null);
+			// Session cookie is cleared; bounce to the auth page.
+			router.replace("/app/auth");
+			router.refresh();
+		},
 	});
 }

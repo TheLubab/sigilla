@@ -48,10 +48,7 @@ function AgencyNodeV2Impl({ data, selected }: NodeProps<AgencyNodeV2Type>) {
 
   return (
     <div
-      className={cn(
-        'relative w-60 text-xs rounded-3xl bg-primary-300 transition-all duration-150',
-        selected && 'ring-2 ring-accent ring-offset-2'
-      )}
+      className={cn('relative w-60 text-xs rounded-3xl bg-primary-300 transition-all duration-150')}
     >
       <div className="absolute top-0 -left-2 -translate-y-full h-6 px-2 flex gap-1 justify-center items-center">
         <VaultIcon className="h-4 w-4" />
@@ -112,6 +109,7 @@ function AgencyNodeV2Impl({ data, selected }: NodeProps<AgencyNodeV2Type>) {
       />
 
       <ActionHandle
+        id="permit"
         type="source"
         position={Position.Bottom}
         label="permits"
