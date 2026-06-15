@@ -10,4 +10,4 @@ export const db: Db = globalForDb.__db ?? createDb({
 	max: 1,
 });
 
-if (env.ENV !== "production") globalForDb.__db = db;
+if (process.env.NODE_ENV !== "production") globalForDb.__db = db;

@@ -213,6 +213,9 @@ registry.set(client.sigil.events.permit.permitCreated, {
 	struct: client.sigil.bcs.permit.PermitCreated,
 	onEvent: async (data, ctx) => {
 		await db.transaction(async (tx) => {
+			// onConflictDoUpdate (not DoNothing) so that if the web app pre-inserted
+			// a name-only stub at creation time, we still fill in the authoritative
+			// on-chain fields. `name` is intentionally left out of the update set.
 			await tx.insert(indexedPermits)
 				.values({
 					suiId: String(data.permit_id),
@@ -220,7 +223,14 @@ registry.set(client.sigil.events.permit.permitCreated, {
 					expiresAtMs: BigInt(data.expires_at ?? 0n),
 					lastCheckpoint: ctx.checkpoint,
 				})
-				.onConflictDoNothing();
+				.onConflictDoUpdate({
+					target: indexedPermits.suiId,
+					set: {
+						agencyId: String(data.agency_id),
+						expiresAtMs: BigInt(data.expires_at ?? 0n),
+						lastCheckpoint: ctx.checkpoint,
+					},
+				});
 		});
 	},
 });
