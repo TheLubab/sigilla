@@ -1,0 +1,23 @@
+# Keep the build context small and never ship local secrets or build artifacts.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+.git
+.gitignore
+**/.DS_Store
+
+# Secrets — the local .env holds real keys; never copy it into an image.
+.env
+.env.*
+!.env.production.example
+
+# Not needed at JS/TS build or runtime (SDK generated code is already committed).
+contracts
+docs
+scripts
+caddy
+docker-compose.yml
+docker-compose.prod.yml
+README*.md

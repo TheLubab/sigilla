@@ -1,0 +1,149 @@
+# Production stack — everything on one VPS, fronted by Caddy (auto-TLS).
+#
+#   caddy  :80/:443  ->  web :3000        (only service exposed to the internet)
+#   web              ->  db, redis        (Next.js: server actions + API routes)
+#   worker           ->  db, redis        (BullMQ consumer + cron + oracle loops)
+#   indexer          ->  db               (streams Sui events into Postgres)
+#   db / redis                            (internal network only, never published)
+#
+# Always invoke with the prod env file so ${...} interpolation resolves:
+#   docker compose -f docker-compose.prod.yml --env-file .env.production <cmd>
+# (the scripts/ helpers do this for you).
+
+name: sigil
+
+# Shared definition for the four services that run from the app image.
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      NEXT_PUBLIC_NETWORK: ${NEXT_PUBLIC_NETWORK:-testnet}
+  image: sigil-app:latest
+  env_file: .env.production
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sigil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-sigil}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # correct path — data persists across recreation
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sigil} -d ${POSTGRES_DB:-sigil}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: applies drizzle migrations, then exits. The long-running services
+  # wait for it to complete successfully before they start.
+  migrate:
+    <<: *app
+    command: ["pnpm", "db:migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    command: ["pnpm", "--filter", "web", "start"]
+    expose: ["3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: ["bun", "run", "apps/worker/src/server.ts"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "bun -e \"fetch('http://localhost:'+(process.env.WORKER_PORT||4100)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  indexer:
+    <<: *app
+    command: ["bun", "run", "apps/indexer/src/server.ts"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "bun -e \"fetch('http://localhost:'+(process.env.INDEXER_PORT||4000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    build:
+      context: ./caddy            # custom image: Caddy + Cloudflare DNS plugin (DNS-01)
+    image: sigil-caddy:latest
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SIGIL_DOMAIN: ${SIGIL_DOMAIN:?set SIGIL_DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      # Scoped token (Zone:DNS:Edit on the zone) — Caddy uses it for the DNS-01 challenge.
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in .env.production}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+# IPv6-only host: enable IPv6 on the stack network so containers get outbound
+# IPv6 (Sui RPC, Cloudflare/ACME, OpenRouter, Pyth) and the published 80/443
+# bind on [::] too. Requires the Docker daemon to have IPv6 + ip6tables enabled
+# (scripts/provision.sh writes /etc/docker/daemon.json for this).
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd00:5161:1000::/64
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

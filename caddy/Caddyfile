@@ -1,0 +1,17 @@
+# Caddy v2. Terminates TLS for the Cloudflare→origin hop and reverse-proxies
+# to Next.js. Uses the ACME DNS-01 challenge via Cloudflare, which is the only
+# method that works when the origin is behind Cloudflare's proxy (orange cloud)
+# and is IPv6-only — it needs no inbound connection, just the Cloudflare API.
+#
+# Cloudflare SSL/TLS mode must be "Full (strict)" so the edge validates this cert.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SIGIL_DOMAIN} {
+	encode zstd gzip
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	reverse_proxy web:3000
+}

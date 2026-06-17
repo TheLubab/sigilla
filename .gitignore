@@ -8,6 +8,11 @@ dist/
 .env.local
 .env.*.local
 
+# Production secrets + deploy config — never commit. Examples are tracked.
+.env.production
+scripts/deploy.env
+backups/
+
 # Move package summaries — intermediate artifact for @mysten/codegen.
 # Regenerate via `sui move summary` in contracts/<pkg>/.
 contracts/*/package_summaries/
