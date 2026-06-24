@@ -10,7 +10,11 @@ import { suiClient } from "../sui";
 import { assertPermitActive, type ActiveRunContext } from "./_assert";
 import { OnChainTxError } from "./errors";
 
-export type HandlerResult = { txDigest: string | null };
+export type HandlerResult = {
+	txDigest: string | null;
+	/** Human one-liner of what happened this tick, surfaced in the Activity panel. */
+	summary?: string;
+};
 
 type PoolKey = keyof typeof TESTNET_POOLS;
 type CoinSymbol = keyof typeof TESTNET_COIN_SCALARS;

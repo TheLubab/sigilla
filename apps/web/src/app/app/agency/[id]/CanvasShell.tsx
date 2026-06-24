@@ -71,7 +71,7 @@ function defaultConfig(kind: AgencyNodeKind): AgencyNodeConfig {
   switch (kind) {
     case 'llm-agent':
       return {
-        model: 'deepseek-v3',
+        model: 'gemini-2.5-flash-lite',
         systemPrompt: "You are a trading agent. Act under the permit's rules.",
       };
     case 'strategy-agent':

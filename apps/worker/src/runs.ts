@@ -32,10 +32,16 @@ export async function completeRun(
 	db: Db,
 	runId: string,
 	txDigest: string | null,
+	summary?: string | null,
 ): Promise<void> {
 	await db
 		.update(runs)
-		.set({ status: "completed", txDigest, finishedAt: new Date() })
+		.set({
+			status: "completed",
+			txDigest,
+			summary: summary ?? null,
+			finishedAt: new Date(),
+		})
 		.where(eq(runs.id, runId));
 }
 

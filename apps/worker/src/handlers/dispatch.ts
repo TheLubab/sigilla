@@ -29,7 +29,7 @@ export async function dispatch(job: Job<FireEvent>): Promise<void> {
 		const run = await startRun(db, event, job.id ?? null);
 		try {
 			const result = await runHandler(ctx);
-			await completeRun(db, run.id, result.txDigest);
+			await completeRun(db, run.id, result.txDigest, result.summary);
 		} catch (err) {
 			await failRun(db, run.id, err);
 			// On-chain failures are deterministic — don't retry. Everything else

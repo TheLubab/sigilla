@@ -1,7 +1,7 @@
 import { Transaction } from "@mysten/sui/transactions";
 import OpenAI from "openai";
 import { loadAgentSigner } from "@sigil/custody";
-import type { LlmAgentNodeConfig, PermitPolicies } from "@sigil/db";
+import type { LlmAgentNodeConfig, LlmModelId, PermitPolicies } from "@sigil/db";
 import { TESTNET_COIN_TYPES, TESTNET_POOLS } from "@sigil/sdk";
 
 import type { RunContext } from "../context";
@@ -13,15 +13,28 @@ import { assertPermitActive, type ActiveRunContext } from "./_assert";
 import { OnChainTxError } from "./errors";
 import type { HandlerResult } from "./strategyAgent";
 
-// Schema model alias → OpenRouter model id. All entries are free-tier models.
-// Verify availability at https://openrouter.ai/models?fmt=table&q=free — free
-// model ids occasionally rotate; update this map if a tick starts 404-ing.
-const MODEL_MAP: Record<LlmAgentNodeConfig["model"], string> = {
-  "deepseek-v3": "deepseek/deepseek-chat-v3-0324:free",
-  "llama-3.3-70b": "meta-llama/llama-3.3-70b-instruct:free",
-  "gemini-2.0-flash": "google/gemma-4-31b-it:free",
-  "qwen-2.5-72b": "qwen/qwen-2.5-72b-instruct:free",
+// Schema model alias → OpenRouter route. `primary` is a free-tier slug;
+// `fallback` is the paid slug we retry once with when the free tier 404s
+// (retired) or 429s (rate-limited). Free model ids rotate often — verify at
+// https://openrouter.ai/models?fmt=table&q=free and keep `fallback` pointing
+// at the stable paid slug so a tick never dies just because free is down.
+type ModelRoute = { primary: string; fallback?: string };
+
+// Stable, cheap, tool-capable models (prices per 1M tokens, in/out). All are
+// paid — no `:free` slug needed, so `fallback` is unused for now but kept for
+// when a free-tier model is reintroduced.
+const MODEL_MAP: Record<LlmModelId, ModelRoute> = {
+  "gemini-2.5-flash-lite": { primary: "google/gemini-2.5-flash-lite" }, // $0.10/$0.40
+  "gemini-2.5-flash": { primary: "google/gemini-2.5-flash" }, // $0.30/$2.50
+  "deepseek-v3.2": { primary: "deepseek/deepseek-v3.2" }, // $0.23/$0.34
+  "gpt-4.1-mini": { primary: "openai/gpt-4.1-mini" }, // $0.40/$1.60
 };
+
+/** OpenRouter 404 (model gone) / 429 (rate-limited) are worth a paid retry. */
+function isModelUnavailable(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  return status === 404 || status === 429;
+}
 
 let cachedClient: OpenAI | null = null;
 function getOpenRouter(): OpenAI {
@@ -36,6 +49,63 @@ function getOpenRouter(): OpenAI {
     },
   });
   return cachedClient;
+}
+
+// ─── Coin / pool labelling ───────────────────────────────────────────────────
+
+// type → symbol, so we can label raw coin types in prompts/limits.
+const COIN_SYMBOL: Record<string, string> = Object.fromEntries(
+  Object.entries(TESTNET_COIN_TYPES).map(([sym, type]) => [type, sym]),
+);
+
+// ─── Budget surface for the model ─────────────────────────────────────────────
+
+// The Move adapters reject any call that exceeds the permit's per-tx caps
+// (e.g. deepbook_swap_adapter aborts with EOverPerTxCoin = 3). The model can
+// only respect a cap it knows about, so we spell every limit out in raw u64 —
+// the same units the tools take — and include live balances so it never asks
+// for more than the agency holds.
+function describeLimits(
+  p: PermitPolicies,
+  balances: Record<string, string>,
+): string {
+  const lines: string[] = [];
+
+  // Identify coins/pools by the SAME short tokens the tool enums use, so the
+  // model passes them back verbatim instead of inventing a raw id.
+  if (p.coinAdapter && Object.keys(p.coinAdapter.coins).length > 0) {
+    lines.push("take_coin (raw u64 per call):");
+    for (const [type, c] of Object.entries(p.coinAdapter.coins)) {
+      lines.push(`  • ${coinSymbol(type)}: max ${c.perTxMax} per call`);
+    }
+  }
+
+  if (p.deepbookSwap && Object.keys(p.deepbookSwap.pools).length > 0) {
+    const s = p.deepbookSwap;
+    lines.push("swap (raw u64; amount_in must satisfy BOTH caps below):");
+    for (const [poolId, pol] of Object.entries(s.pools)) {
+      const cap = pol.maxInPerTx === "0" ? "no per-pool cap" : `max ${pol.maxInPerTx}`;
+      lines.push(`  • pool ${poolKey(poolId)}: ${cap} input per swap`);
+    }
+    for (const [type, b] of Object.entries(s.coinBudgets)) {
+      lines.push(`  • input coin ${coinSymbol(type)}: max ${b.perTxMax} per swap`);
+    }
+    if (s.maxDeepFeePerTx) {
+      lines.push(`  • max DEEP fee per swap: ${s.maxDeepFeePerTx}`);
+    }
+  }
+
+  const heldCoins = Object.entries(balances).filter(([, v]) => v && v !== "0");
+  if (heldCoins.length > 0) {
+    lines.push("Current agency balances (raw u64 — never ask for more):");
+    for (const [type, bal] of heldCoins) {
+      lines.push(`  • ${coinSymbol(type)}: ${bal}`);
+    }
+  }
+
+  return lines.length > 0
+    ? `Your on-chain limits this tick. Every amount is a raw u64 in smallest units; a request over any cap is rejected on-chain and wastes the tick:\n${lines.join("\n")}`
+    : "";
 }
 
 // ─── Permit → tool surface derivation ────────────────────────────────────────
@@ -57,11 +127,14 @@ function toolsForPolicies(
           properties: {
             coin_type: {
               type: "string",
-              enum: Object.keys(p.coinAdapter.coins),
+              // Short symbols (e.g. "SUI") not raw 0x… types — small models
+              // can't reliably echo a 66-char id. Resolved back server-side.
+              enum: Object.keys(p.coinAdapter.coins).map(coinSymbol),
             },
             amount: {
               type: "string",
-              description: "Raw u64 amount in smallest units.",
+              description:
+                "Raw u64 amount in smallest units. Must not exceed this coin's per-call cap listed in your limits.",
             },
           },
           required: ["coin_type", "amount"],
@@ -82,7 +155,9 @@ function toolsForPolicies(
           properties: {
             pool_id: {
               type: "string",
-              enum: Object.keys(p.deepbookSwap.pools),
+              // Short pool keys (e.g. "SUI_DBUSDC") not raw 0x… ids — small
+              // models truncate long hex. Resolved back server-side.
+              enum: Object.keys(p.deepbookSwap.pools).map(poolKey),
             },
             direction: {
               type: "string",
@@ -90,7 +165,8 @@ function toolsForPolicies(
             },
             amount_in: {
               type: "string",
-              description: "Raw u64 amount in smallest units.",
+              description:
+                "Raw u64 amount in smallest units. Must satisfy BOTH the pool's max input and the input coin's per-swap cap in your limits, and not exceed the agency balance.",
             },
             min_out: {
               type: "string",
@@ -108,19 +184,36 @@ function toolsForPolicies(
 
 // ─── Tool dispatch → real PTBs ───────────────────────────────────────────────
 
-function findPoolEntry(poolId: string) {
-  const entry = Object.entries(TESTNET_POOLS).find(([, p]) => p.id === poolId);
-  if (!entry) throw new Error(`Unknown pool id ${poolId}`);
-  return entry[1];
+// pool id → short key (e.g. "SUI_DBUSDC"); falls back to the id if unknown.
+function poolKey(poolId: string): string {
+  const e = Object.entries(TESTNET_POOLS).find(([, p]) => p.id === poolId);
+  return e ? e[0] : poolId;
+}
+
+// coin type → symbol (e.g. "SUI"); falls back to the type if unknown.
+function coinSymbol(type: string): string {
+  return COIN_SYMBOL[type] ?? type;
+}
+
+// Resolve a model-supplied value (short key OR raw id) to a pool entry.
+function resolvePool(value: string): (typeof TESTNET_POOLS)[keyof typeof TESTNET_POOLS] {
+  const byKey = TESTNET_POOLS[value as keyof typeof TESTNET_POOLS];
+  if (byKey) return byKey;
+  const byId = Object.values(TESTNET_POOLS).find((p) => p.id === value);
+  if (byId) return byId;
+  throw new Error(`Unknown pool '${value}'`);
+}
+
+// Resolve a model-supplied value (symbol OR raw type) to a coin type.
+function resolveCoinType(value: string): string {
+  return TESTNET_COIN_TYPES[value as keyof typeof TESTNET_COIN_TYPES] ?? value;
 }
 
 function executeTakeCoin(
   ctx: ActiveRunContext,
   args: { coin_type: string; amount: string },
 ) {
-  const coinType =
-    Object.values(TESTNET_COIN_TYPES).find((t) => t === args.coin_type) ??
-    args.coin_type;
+  const coinType = resolveCoinType(args.coin_type);
   const tx = new Transaction();
   tx.setSender(ctx.wallet.suiAddress);
 
@@ -148,7 +241,7 @@ function executeSwap(
     min_out: string;
   },
 ) {
-  const pool = findPoolEntry(args.pool_id);
+  const pool = resolvePool(args.pool_id);
   const tx = new Transaction();
   tx.setSender(ctx.wallet.suiAddress);
 
@@ -194,7 +287,9 @@ function buildTxForToolCall(
 ): Transaction {
   // OpenAI/OpenRouter return tool args as a JSON-encoded string.
   const args = JSON.parse(call.function.arguments) as Record<string, string>;
-  switch (call.function.name) {
+  // Some models (Gemini) namespace tool names, e.g. "default_api.swap".
+  const name = call.function.name.split(".").pop() ?? call.function.name;
+  switch (name) {
     case "take_coin":
       return executeTakeCoin(
         ctx,
@@ -217,22 +312,66 @@ function buildTxForToolCall(
 
 // ─── Handler entry ───────────────────────────────────────────────────────────
 
+/** One-line human description of a tool call, for the Activity feed. */
+function summarizeToolCall(
+  call: OpenAI.Chat.Completions.ChatCompletionMessageToolCall,
+): string {
+  let args: Record<string, string> = {};
+  try {
+    args = JSON.parse(call.function.arguments) as Record<string, string>;
+  } catch {
+    /* keep empty */
+  }
+  const name = call.function.name.split(".").pop() ?? call.function.name;
+  if (name === "take_coin") {
+    return `Withdraw ${args.amount ?? "?"} of ${args.coin_type ?? "?"}`;
+  }
+  if (name === "swap") {
+    const dir = args.direction === "quote_to_base" ? "quote→base" : "base→quote";
+    return `Swap ${args.amount_in ?? "?"} ${dir} on ${args.pool_id ?? "?"}`;
+  }
+  return `Call ${name}`;
+}
+
+/** Trim model reasoning to a feed-friendly length. */
+function clip(s: string, max = 200): string {
+  const t = s.trim().replace(/\s+/g, " ");
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
 export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
   assertPermitActive(ctx);
   const cfg = ctx.agent.config as LlmAgentNodeConfig;
-  const apiModel = MODEL_MAP[cfg.model];
-  if (!apiModel) throw new Error(`Model ${cfg.model} is not supported`);
+  const route = MODEL_MAP[cfg.model];
+  if (!route) throw new Error(`Model ${cfg.model} is not supported`);
 
   console.log(`🤖 [llm-agent:${cfg.model}] ${ctx.agent.label} tick`, {
     wallet: ctx.wallet.suiAddress,
     permit: ctx.permit.suiId,
   });
 
+  // Live balances so the model never proposes more than the agency holds.
+  const agencyRow = await db.query.indexedAgencies.findFirst({
+    where: { suiId: ctx.permit.agencyId },
+    columns: { balances: true },
+  });
+  const balances = agencyRow?.balances ?? {};
+
   const tools = toolsForPolicies(ctx.permit.policies);
   const noActions = tools.length === 0;
+  const limits = describeLimits(ctx.permit.policies, balances);
 
-  const response = await getOpenRouter().chat.completions.create({
-    model: apiModel,
+  const userPrompt = noActions
+    ? "It is time for your scheduled tick. No on-chain tools are available under this permit; reply with what you would do if you had authority."
+    : [
+        "It is time for your scheduled tick. Decide whether to take action.",
+        "If yes, call exactly one tool, keeping every amount within the limits below; if not, reply with your reasoning.",
+        limits,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+  const response = await createCompletion(route, {
     max_tokens: 1024,
     messages: [
       {
@@ -241,12 +380,7 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
           cfg.systemPrompt ||
           "You are an autonomous on-chain agent. Act under the permit's rules.",
       },
-      {
-        role: "user",
-        content: noActions
-          ? "It is time for your scheduled tick. No on-chain tools are available under this permit; reply with what you would do if you had authority."
-          : "It is time for your scheduled tick. Decide whether to take action. If yes, call exactly one tool; if not, reply with your reasoning.",
-      },
+      { role: "user", content: userPrompt },
     ],
     ...(noActions ? {} : { tools, tool_choice: "auto" as const }),
   });
@@ -254,12 +388,21 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
   const choice = response.choices[0];
   if (!choice) throw new Error("OpenRouter returned no choices");
   const message = choice.message;
+  const reasoning = message.content?.trim() ?? "";
 
-  if (message.content) console.log(`💭 [llm-agent] ${message.content}`);
+  if (reasoning) console.log(`💭 [llm-agent] ${reasoning}`);
 
   const toolCall = message.tool_calls?.[0];
-  if (!toolCall) return { txDigest: null };
+  if (!toolCall) {
+    // No action this tick — still record what the model thought so the user
+    // sees the agent is alive and reasoning, not silently idle.
+    return {
+      txDigest: null,
+      summary: reasoning ? `Held — ${clip(reasoning)}` : "Held — no action taken",
+    };
+  }
 
+  const action = summarizeToolCall(toolCall);
   const tx = buildTxForToolCall(ctx, toolCall);
   const signer = await loadAgentSigner(db, masterKey, ctx.wallet.id);
   let result;
@@ -270,12 +413,35 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
     });
   } catch (err) {
     throw new OnChainTxError(
-      `${toolCall.function.name} submission failed: ${err instanceof Error ? err.message : String(err)}`,
+      `${action} failed: ${err instanceof Error ? err.message : String(err)}`,
       { cause: err },
     );
   }
   console.log(
     `✅ [llm-agent] ${toolCall.function.name} tx submitted: ${result.digest}`,
   );
-  return { txDigest: result.digest };
+  return { txDigest: result.digest, summary: action };
+}
+
+// ─── OpenRouter call with paid fallback ──────────────────────────────────────
+
+type CompletionParams = Omit<
+  OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
+  "model"
+>;
+
+async function createCompletion(
+  route: ModelRoute,
+  params: CompletionParams,
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  const client = getOpenRouter();
+  try {
+    return await client.chat.completions.create({ ...params, model: route.primary });
+  } catch (err) {
+    if (!route.fallback || !isModelUnavailable(err)) throw err;
+    console.warn(
+      `⚠️  [llm-agent] ${route.primary} unavailable (${(err as { status?: number }).status}); retrying on ${route.fallback}`,
+    );
+    return await client.chat.completions.create({ ...params, model: route.fallback });
+  }
 }

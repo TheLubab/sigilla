@@ -24,6 +24,7 @@ import { useProvisionWallet } from '@/canvas/mutations/useProvisionWallet';
 import { useRevokeAgentCap } from '@/canvas/mutations/useRevokeAgentCap';
 import { useTopUpGas } from '@/canvas/mutations/useTopUpGas';
 import type { AgencyLiveNode, AgencyLivePermit } from '@/server/queries/getAgencyLive';
+import { LLM_MODELS } from '@sigil/db/models';
 import type {
   LlmAgentNodeConfig,
   StrategyAgentNodeConfig,
@@ -73,12 +74,12 @@ function SelectField({
 
 // ─── Agent config forms ───────────────────────────────────────────────────────
 
-const LLM_MODELS = [
-  { value: 'deepseek-v3', label: 'DeepSeek V3 (free)' },
-  { value: 'llama-3.3-70b', label: 'Llama 3.3 70B (free)' },
-  { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash (free)' },
-  { value: 'qwen-2.5-72b', label: 'Qwen 2.5 72B (free)' },
-];
+// Derived from the shared @sigil/db source so the picker can't drift from the
+// worker's model map. Tier is shown so users know which need paid credits.
+const MODEL_OPTIONS = LLM_MODELS.map((m) => ({
+  value: m.id,
+  label: `${m.label} (${m.tier})`,
+}));
 
 // grid-maker and rebalance are not yet implemented in the worker
 // (apps/worker/src/handlers/strategyAgent.ts throws for both). Keep them
@@ -438,7 +439,7 @@ function LlmAgentForm({
         <SelectField
           value={config.model}
           onChange={(v) => onChange({ ...config, model: v as LlmAgentNodeConfig['model'] })}
-          options={LLM_MODELS}
+          options={MODEL_OPTIONS}
         />
       </FieldRow>
       <FieldRow label="System prompt">

@@ -7,6 +7,7 @@ import bg from '@/assets/images/bg5.jpg';
 import { LabeledHandle } from '@/canvas/ui/shared/LabeledHandle';
 import { AgentGasBadge } from '@/canvas/ui/shared/AgentGasBadge';
 import type { LlmAgentNodeConfig } from '@sigil/db';
+import { LLM_MODELS, type LlmModelId } from '@sigil/db/models';
 import { cn } from '@/lib/utils';
 
 export interface LlmAgentNodeData extends Record<string, unknown> {
@@ -18,12 +19,9 @@ export interface LlmAgentNodeData extends Record<string, unknown> {
 }
 export type LlmAgentNodeType = Node<LlmAgentNodeData, 'llm-agent'>;
 
-const MODEL_LABELS: Record<LlmAgentNodeConfig['model'], string> = {
-  'deepseek-v3': 'deepseek-v3',
-  'llama-3.3-70b': 'llama-3.3-70b',
-  'gemini-2.0-flash': 'gemini-2.0-flash',
-  'qwen-2.5-72b': 'qwen-2.5-72b',
-};
+const MODEL_LABELS = Object.fromEntries(
+  LLM_MODELS.map((m) => [m.id, m.label]),
+) as Record<LlmModelId, string>;
 
 // Folder-tab panel: tab top-left, concave fillet, rounded body. Coords are px
 // in the 240×176 card box — the single knob to tweak the silhouette.

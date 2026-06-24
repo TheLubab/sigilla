@@ -130,12 +130,14 @@ export type AgencyNodeKind =
   | "oracle"
   | "webhook";
 
+// LLM model metadata lives in the dependency-free `./models` module so client
+// components can import it without dragging in `database.ts`/`pg`. Re-exported
+// here for server-side consumers that import from the package index.
+export { LLM_MODELS, type LlmModelId } from "./models";
+import type { LlmModelId } from "./models";
+
 export interface LlmAgentNodeConfig {
-  model:
-    | "deepseek-v3"
-    | "llama-3.3-70b"
-    | "gemini-2.0-flash"
-    | "qwen-2.5-72b";
+  model: LlmModelId;
   systemPrompt: string;
   hotWalletAddress?: string;
   permitId?: string;
@@ -256,6 +258,10 @@ export const runs = pgTable(
     bullJobId: varchar("bull_job_id"),
     txDigest: varchar("tx_digest"),
     errorMessage: text("error_message"),
+    // Human-readable one-liner of what the agent did this tick: the model's
+    // decision/reasoning, the action taken, or why it held. Surfaced in the
+    // web Activity panel so the user sees every tick, not just on-chain ones.
+    summary: text("summary"),
     startedAt: timestamp().notNull().defaultNow(),
     finishedAt: timestamp(),
   },
