@@ -350,11 +350,19 @@ export function EditPermitModal({
           }
         }
 
-        const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
+        const signed = await dAppKit.signTransaction({ transaction: tx });
+        const bytesStr = (signed as any).bytes || (signed as any).transactionBlockBytes;
+        const transactionBytes = Uint8Array.from(atob(bytesStr), (c) => c.charCodeAt(0));
+        const result = await client.core.executeTransaction({
+          transaction: transactionBytes,
+          signatures: [signed.signature],
+        });
         if (result.FailedTransaction) {
           throw new Error(result.FailedTransaction.status.error?.message ?? 'Transaction failed');
         }
-        await client.core.waitForTransaction({ result, include: { effects: true, events: true } });
+        const digest = result.Transaction.digest;
+        await client.core.waitForTransaction({ digest });
+        await client.core.getTransaction({ digest, include: { effects: true, events: true } });
       }
 
       if (nameChanged) {

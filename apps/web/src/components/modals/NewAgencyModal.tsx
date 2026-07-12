@@ -123,12 +123,20 @@ export function NewAgencyModal({ open, onClose }: { open: boolean; onClose: () =
 				ownedByType: owned.data,
 			});
 
-			const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
+			const signed = await dAppKit.signTransaction({ transaction: tx });
+			const bytesStr = (signed as any).bytes || (signed as any).transactionBlockBytes;
+			const transactionBytes = Uint8Array.from(atob(bytesStr), (c) => c.charCodeAt(0));
+			const result = await client.core.executeTransaction({
+				transaction: transactionBytes,
+				signatures: [signed.signature],
+			});
 			if (result.FailedTransaction) {
 				throw new Error(result.FailedTransaction.status.error?.message ?? "Transaction failed");
 			}
-			const full = await client.core.waitForTransaction({
-				result,
+			const digest = result.Transaction.digest;
+			await client.core.waitForTransaction({ digest });
+			const full = await client.core.getTransaction({
+				digest,
 				include: { effects: true, events: true },
 			});
 			const created = (full.Transaction?.events ?? []).find((e) =>

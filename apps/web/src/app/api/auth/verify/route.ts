@@ -5,7 +5,8 @@ export async function POST(req: Request) {
 	try {
 		const user = await verifyAndCreateSession(await req.json());
 		return NextResponse.json({ user });
-	} catch {
+	} catch (err) {
+		console.error("Auth verification error:", err);
 		return NextResponse.json({ error: "Verification failed" }, { status: 401 });
 	}
 }
