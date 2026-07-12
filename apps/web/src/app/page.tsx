@@ -274,7 +274,7 @@ function PermitAndAgent() {
           ].map((l) => (
             <div
               key={l.msg}
-              className="flex items-center gap-2 rounded-lg bg-base-50/[0.04] px-3 py-2"
+              className="flex items-center gap-2 rounded-lg bg-base-50/4 px-3 py-2"
             >
               <span
                 className={`size-1.5 shrink-0 rounded-full ${l.ok ? 'bg-primary-500' : 'bg-danger-500'}`}
@@ -475,7 +475,7 @@ function Footer() {
           <SealCheckIcon className="size-7 text-primary-500" weight="fill" />
           Enforced in Move, not in middleware.
         </div>
-        <div className="order-1 flex items-center gap-2.5 sm:order-none">
+        <div className="order-1 flex items-center gap-2.5 sm:order-0">
           <Image
             alt="Sigil"
             src={logo}

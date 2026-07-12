@@ -70,8 +70,9 @@ async function runDca(ctx: ActiveRunContext, dca: StrategyAgentNodeConfig["dca"]
 			{ cause: err },
 		);
 	}
-	console.log(`✅ [strategy-agent:dca] tx submitted: ${result.digest}`);
-	return { txDigest: result.digest };
+	const digest = result.$kind === 'Transaction' ? result.Transaction.digest : result.FailedTransaction.digest;
+	console.log(`✅ [strategy-agent:dca] tx submitted: ${digest}`);
+	return { txDigest: digest };
 }
 
 export async function handleStrategyAgent(ctx: RunContext): Promise<HandlerResult> {

@@ -33,7 +33,7 @@ export function InfoIcon({ text }: { text: string }) {
 			{open && typeof document !== "undefined" &&
 				createPortal(
 					<div
-						className="pointer-events-none fixed z-[1000] w-[240px] rounded-md border border-base-200 bg-base-50 px-3 py-2.5 text-xs leading-relaxed text-base-700 shadow-lg"
+						className="pointer-events-none fixed z-1000 w-[240px] rounded-md border border-base-200 bg-base-50 px-3 py-2.5 text-xs leading-relaxed text-base-700 shadow-lg"
 						style={{ top: pos.top, left: pos.left }}
 					>
 						{text}

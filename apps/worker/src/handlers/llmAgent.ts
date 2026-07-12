@@ -417,10 +417,11 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
       { cause: err },
     );
   }
+  const digest = result.$kind === 'Transaction' ? result.Transaction.digest : result.FailedTransaction.digest;
   console.log(
-    `✅ [llm-agent] ${toolCall.function.name} tx submitted: ${result.digest}`,
+    `✅ [llm-agent] ${toolCall.function.name} tx submitted: ${digest}`,
   );
-  return { txDigest: result.digest, summary: action };
+  return { txDigest: digest, summary: action };
 }
 
 // ─── OpenRouter call with paid fallback ──────────────────────────────────────

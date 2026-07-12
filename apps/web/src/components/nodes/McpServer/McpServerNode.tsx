@@ -52,7 +52,7 @@ function McpServerNodeImpl({ data, selected }: NodeProps<McpServerNodeType>) {
           placeholder="blur"
           fill
           sizes="240px"
-          className="object-cover hue-rotate-[270deg]"
+          className="object-cover hue-rotate-270"
         />
 
         <div

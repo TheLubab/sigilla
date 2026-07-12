@@ -40,7 +40,7 @@ const ADD_POS: Record<Position, Record<'left' | 'right', string>> = {
 
 const WRAPPER: Record<Position, string> = {
   [Position.Top]: 'flex-col-reverse left-1/2 translate-y-full -translate-x-1/2',
-  [Position.Bottom]: 'flex-col left-1/2 -translate-y-[6px] -translate-x-1/2',
+  [Position.Bottom]: 'flex-col left-1/2 translate-y-[-6px] -translate-x-1/2',
   [Position.Left]: 'flex-row-reverse top-1/2 -translate-x-full -translate-y-1/2',
   [Position.Right]: 'top-1/2 -translate-y-1/2 translate-x-[6px]',
 };
