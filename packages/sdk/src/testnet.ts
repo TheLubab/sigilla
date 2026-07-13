@@ -8,11 +8,10 @@
 import type { SigilPackages } from "./config.js";
 
 export const TESTNET_PACKAGES: SigilPackages = {
-  sigil: "0xa27c3757e1345b482beee05adfc442067438f5736de5a38d020fe0e1e4f9c3fc",
+  sigil: "0x49cd205b82feb5870ad8f4da7b088f78c6d969a25e28e89e6233819bedeabad7",
   deepbook:
     "0x22be4cade64bf2d02412c7e8d0e8beea2f78828b948118d46735315409371a3c",
-  token:
-    "0x36dbef866a1d62bf7328989a10fb2f07d769f4ee587c0de4a0a256e57e0a58a8",
+  token: "0x36dbef866a1d62bf7328989a10fb2f07d769f4ee587c0de4a0a256e57e0a58a8",
 };
 
 /** Shared infra objects on Deepbook testnet. */

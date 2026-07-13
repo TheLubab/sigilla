@@ -13,40 +13,20 @@ import { assertPermitActive, type ActiveRunContext } from "./_assert";
 import { OnChainTxError } from "./errors";
 import type { HandlerResult } from "./strategyAgent";
 
-// Schema model alias → OpenRouter route. `primary` is a free-tier slug;
-// `fallback` is the paid slug we retry once with when the free tier 404s
-// (retired) or 429s (rate-limited). Free model ids rotate often — verify at
-// https://openrouter.ai/models?fmt=table&q=free and keep `fallback` pointing
-// at the stable paid slug so a tick never dies just because free is down.
-type ModelRoute = { primary: string; fallback?: string };
-
-// Stable, cheap, tool-capable models (prices per 1M tokens, in/out). All are
-// paid — no `:free` slug needed, so `fallback` is unused for now but kept for
-// when a free-tier model is reintroduced.
-const MODEL_MAP: Record<LlmModelId, ModelRoute> = {
-  "gemini-2.5-flash-lite": { primary: "google/gemini-2.5-flash-lite" }, // $0.10/$0.40
-  "gemini-2.5-flash": { primary: "google/gemini-2.5-flash" }, // $0.30/$2.50
-  "deepseek-v3.2": { primary: "deepseek/deepseek-v3.2" }, // $0.23/$0.34
-  "gpt-4.1-mini": { primary: "openai/gpt-4.1-mini" }, // $0.40/$1.60
+// Qwen Cloud model IDs (DashScope compatible-mode). All support tool calling.
+const MODEL_MAP: Record<LlmModelId, string> = {
+  "qwen-turbo": "qwen-turbo", // fast, cheapest
+  "qwen-plus":  "qwen-plus",  // balanced
+  "qwen-max":   "qwen-max",   // most capable
 };
 
-/** OpenRouter 404 (model gone) / 429 (rate-limited) are worth a paid retry. */
-function isModelUnavailable(err: unknown): boolean {
-  const status = (err as { status?: number } | null)?.status;
-  return status === 404 || status === 429;
-}
-
 let cachedClient: OpenAI | null = null;
-function getOpenRouter(): OpenAI {
+function getQwenClient(): OpenAI {
   if (cachedClient) return cachedClient;
-  if (!env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is not set");
+  if (!env.QWEN_API_KEY) throw new Error("QWEN_API_KEY is not set");
   cachedClient = new OpenAI({
-    apiKey: env.OPENROUTER_API_KEY,
-    baseURL: "https://openrouter.ai/api/v1",
-    defaultHeaders: {
-      "HTTP-Referer": "https://github.com/TheLubab/Sigil",
-      "X-Title": "Sigil",
-    },
+    apiKey: env.QWEN_API_KEY,
+    baseURL: env.QWEN_BASE_URL,
   });
   return cachedClient;
 }
@@ -342,8 +322,8 @@ function clip(s: string, max = 200): string {
 export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
   assertPermitActive(ctx);
   const cfg = ctx.agent.config as LlmAgentNodeConfig;
-  const route = MODEL_MAP[cfg.model];
-  if (!route) throw new Error(`Model ${cfg.model} is not supported`);
+  const modelId = MODEL_MAP[cfg.model];
+  if (!modelId) throw new Error(`Model ${cfg.model} is not supported`);
 
   console.log(`🤖 [llm-agent:${cfg.model}] ${ctx.agent.label} tick`, {
     wallet: ctx.wallet.suiAddress,
@@ -371,7 +351,7 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
         .filter(Boolean)
         .join("\n\n");
 
-  const response = await createCompletion(route, {
+  const response = await createCompletion(modelId, {
     max_tokens: 1024,
     messages: [
       {
@@ -386,7 +366,7 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
   });
 
   const choice = response.choices[0];
-  if (!choice) throw new Error("OpenRouter returned no choices");
+  if (!choice) throw new Error("Qwen Cloud returned no choices");
   const message = choice.message;
   const reasoning = message.content?.trim() ?? "";
 
@@ -424,7 +404,7 @@ export async function handleLlmAgent(ctx: RunContext): Promise<HandlerResult> {
   return { txDigest: digest, summary: action };
 }
 
-// ─── OpenRouter call with paid fallback ──────────────────────────────────────
+// ─── Qwen Cloud completion ───────────────────────────────────────────────────
 
 type CompletionParams = Omit<
   OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
@@ -432,17 +412,8 @@ type CompletionParams = Omit<
 >;
 
 async function createCompletion(
-  route: ModelRoute,
+  model: string,
   params: CompletionParams,
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
-  const client = getOpenRouter();
-  try {
-    return await client.chat.completions.create({ ...params, model: route.primary });
-  } catch (err) {
-    if (!route.fallback || !isModelUnavailable(err)) throw err;
-    console.warn(
-      `⚠️  [llm-agent] ${route.primary} unavailable (${(err as { status?: number }).status}); retrying on ${route.fallback}`,
-    );
-    return await client.chat.completions.create({ ...params, model: route.fallback });
-  }
+  return getQwenClient().chat.completions.create({ ...params, model });
 }

@@ -16,7 +16,8 @@ export const env = createEnv({
 		SUI_NETWORK: z.enum(["testnet", "mainnet"]).default("testnet"),
 		WORKER_PORT: z.coerce.number().min(2000).max(50000).default(4100),
 		// Optional: only required when an llm-agent actually fires.
-		OPENROUTER_API_KEY: z.string().optional(),
+		QWEN_API_KEY: z.string().optional(),
+		QWEN_BASE_URL: z.url().default("https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
 		// Pyth Hermes endpoint the oracle scheduler reads off-chain prices from.
 		PYTH_HERMES_URL: z.url().default("https://hermes.pyth.network"),
 	},
@@ -26,7 +27,8 @@ export const env = createEnv({
 		CUSTODY_MASTER_KEY: process.env.CUSTODY_MASTER_KEY,
 		SUI_NETWORK: process.env.SUI_NETWORK,
 		WORKER_PORT: process.env.WORKER_PORT,
-		OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+		QWEN_API_KEY: process.env.QWEN_API_KEY,
+		QWEN_BASE_URL: process.env.QWEN_BASE_URL,
 		PYTH_HERMES_URL: process.env.PYTH_HERMES_URL,
 	},
 });
