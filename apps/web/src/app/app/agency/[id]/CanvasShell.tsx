@@ -29,6 +29,7 @@ import { AgencyWithdrawModal } from '@/components/modals/AgencyWithdrawModal';
 import { createAgencyNode } from '@/server/actions/agencyNodes';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AgencyNodeKind, AgencyNodeConfig } from '@sigil/db';
+import { LLM_MODELS } from '@sigil/db/models';
 import { cn } from '@/lib/utils';
 
 // ─── Node palette ─────────────────────────────────────────────────────────────
@@ -71,7 +72,7 @@ function defaultConfig(kind: AgencyNodeKind): AgencyNodeConfig {
   switch (kind) {
     case 'llm-agent':
       return {
-        model: 'gemini-2.5-flash-lite',
+        model: LLM_MODELS[0].id,
         systemPrompt: "You are a trading agent. Act under the permit's rules.",
       };
     case 'strategy-agent':
