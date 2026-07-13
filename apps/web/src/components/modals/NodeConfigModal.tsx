@@ -87,7 +87,7 @@ const MODEL_OPTIONS = LLM_MODELS.map((m) => ({
 const STRATEGIES = [
   { value: 'dca', label: 'DCA, Dollar cost average' },
   { value: 'grid-maker', label: 'Grid Maker, place bids/asks', disabled: true },
-  { value: 'rebalance', label: 'Rebalance, target portfolio weights', disabled: true },
+  { value: 'rebalance', label: 'Rebalance, target portfolio weights' },
 ];
 
 // Read-only wallet display: address + gas balance + manual top-up. Only
@@ -538,21 +538,110 @@ function StrategyAgentForm({
           </FieldRow>
         </>
       )}
-      {config.strategy === 'rebalance' && (
-        <FieldRow label="Drift threshold %">
-          <Input
-            type="number"
-            step="0.1"
-            value={config.rebalance.driftThresholdPct}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                rebalance: { ...config.rebalance, driftThresholdPct: Number(e.target.value) },
-              })
-            }
-          />
-        </FieldRow>
-      )}
+      {config.strategy === 'rebalance' && (() => {
+        const rebalance = config.rebalance || { weights: [], driftThresholdPct: 5 };
+        const weights = rebalance.weights || [];
+        const coinA = weights[0]?.coin ?? 'SUI';
+        const pctA = weights[0]?.pct ?? 50;
+        const coinB = weights[1]?.coin ?? 'DBUSDC';
+        const pctB = weights[1]?.pct ?? 50;
+        const driftThresholdPct = rebalance.driftThresholdPct ?? 5;
+
+        return (
+          <>
+            <FieldRow label="Asset 1 Symbol">
+              <Input
+                value={coinA}
+                onChange={(e) => {
+                  const newSym = e.target.value.toUpperCase();
+                  onChange({
+                    ...config,
+                    rebalance: {
+                      ...rebalance,
+                      weights: [
+                        { coin: newSym, pct: pctA },
+                        { coin: coinB, pct: pctB },
+                      ],
+                    },
+                  });
+                }}
+              />
+            </FieldRow>
+            <FieldRow label="Asset 1 Target %">
+              <Input
+                type="number"
+                value={pctA}
+                onChange={(e) => {
+                  const newPct = Number(e.target.value);
+                  onChange({
+                    ...config,
+                    rebalance: {
+                      ...rebalance,
+                      weights: [
+                        { coin: coinA, pct: newPct },
+                        { coin: coinB, pct: Math.max(0, 100 - newPct) },
+                      ],
+                    },
+                  });
+                }}
+              />
+            </FieldRow>
+            <FieldRow label="Asset 2 Symbol">
+              <Input
+                value={coinB}
+                onChange={(e) => {
+                  const newSym = e.target.value.toUpperCase();
+                  onChange({
+                    ...config,
+                    rebalance: {
+                      ...rebalance,
+                      weights: [
+                        { coin: coinA, pct: pctA },
+                        { coin: newSym, pct: pctB },
+                      ],
+                    },
+                  });
+                }}
+              />
+            </FieldRow>
+            <FieldRow label="Asset 2 Target %">
+              <Input
+                type="number"
+                value={pctB}
+                onChange={(e) => {
+                  const newPct = Number(e.target.value);
+                  onChange({
+                    ...config,
+                    rebalance: {
+                      ...rebalance,
+                      weights: [
+                        { coin: coinA, pct: Math.max(0, 100 - newPct) },
+                        { coin: coinB, pct: newPct },
+                      ],
+                    },
+                  });
+                }}
+              />
+            </FieldRow>
+            <FieldRow label="Drift threshold %">
+              <Input
+                type="number"
+                step="0.1"
+                value={driftThresholdPct}
+                onChange={(e) =>
+                  onChange({
+                    ...config,
+                    rebalance: {
+                      ...rebalance,
+                      driftThresholdPct: Number(e.target.value),
+                    },
+                  })
+                }
+              />
+            </FieldRow>
+          </>
+        );
+      })()}
       <AgentFields
         hotWallet={config.hotWalletAddress ?? ''}
         permitId={config.permitId ?? ''}
