@@ -12,6 +12,7 @@
 		"typescript": "^5.0.0"
 	},
 	"dependencies": {
+		"@mysten/deepbook-v3": "^1.5.5",
 		"@mysten/sui": "2.17.0",
 		"@sigil/custody": "workspace:*",
 		"@sigil/db": "workspace:*",
