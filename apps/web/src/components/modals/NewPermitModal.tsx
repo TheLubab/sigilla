@@ -342,7 +342,7 @@ export function NewPermitModal({
           <div className="flex flex-col gap-2.5">
             <SectionLabel>Policies</SectionLabel>
             <div className="flex flex-col gap-2">
-              {POLICY_MODULES.map((m) => {
+              {POLICY_MODULES.filter((m) => m.kind !== "orderbook").map((m) => {
                 const policy = policies.find((p) => p.kind === m.kind);
                 const Form = m.Form;
                 return (

@@ -6,6 +6,7 @@ import { useCurrentAccount } from "@mysten/dapp-kit-react";
 import toast from "react-hot-toast";
 
 import { dAppKit } from "@/dapp-kit";
+import { useSigilClient } from "@/hooks/useSigilClient";
 
 // 0.2 SUI (in MIST). At typical Sui testnet gas (~1m MIST/tx), this is
 // roughly 200 agent ticks before the hot wallet runs dry. Tweaking this
@@ -19,6 +20,7 @@ export interface TopUpGasArgs {
 
 export function useTopUpGas() {
 	const account = useCurrentAccount();
+	const client = useSigilClient();
 
 	return useCallback(
 		async (args: TopUpGasArgs) => {
@@ -50,6 +52,6 @@ export function useTopUpGas() {
 				throw err;
 			}
 		},
-		[account],
+		[account, client],
 	);
 }
